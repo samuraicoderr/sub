@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Organization, OrganizationAPIKey, OrganizationMembership
+from .models import Organization, OrganizationAPIKey, OrganizationInvitation, OrganizationMembership
 
 
 @admin.register(Organization)
@@ -22,3 +22,10 @@ class OrganizationAPIKeyAdmin(admin.ModelAdmin):
     list_display = ("name", "organization", "environment", "is_active", "created_at")
     list_filter = ("environment", "is_active")
     search_fields = ("name", "organization__name", "key_prefix")
+
+
+@admin.register(OrganizationInvitation)
+class OrganizationInvitationAdmin(admin.ModelAdmin):
+    list_display = ("invitee_email", "organization", "role", "status", "expires_at", "created_at")
+    list_filter = ("role", "status")
+    search_fields = ("invitee_email", "organization__name")

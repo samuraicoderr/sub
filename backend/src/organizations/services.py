@@ -1,0 +1,306 @@
+from __future__ import annotations
+
+from datetime import timedelta
+
+from django.contrib.auth.hashers import make_password
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from src.organizations.models import (
+    Organization,
+    OrganizationAPIKey,
+    OrganizationInvitation,
+    OrganizationMembership,
+    resolve_invitation,
+)
+
+
+def _role_rank(role: str) -> int:
+    try:
+        return OrganizationMembership.role_order().index(role)
+    except ValueError:
+        return len(OrganizationMembership.role_order())
+
+
+def _highest_role(*roles: str | None) -> str | None:
+    candidates = [role for role in roles if role]
+    if not candidates:
+        return None
+    return sorted(candidates, key=_role_rank)[0]
+
+
+class OrganizationService:
+    def __init__(self, *, organization: Organization | None = None, actor=None):
+        self.organization = organization
+        self.actor = actor
+
+    def _actor_membership(self, organization: Organization) -> OrganizationMembership | None:
+        if not getattr(self.actor, "is_authenticated", False):
+            return None
+        return OrganizationMembership.objects.filter(organization=organization, user=self.actor).first()
+
+    def _require_manage_access(self, organization: Organization) -> None:
+        if getattr(self.actor, "is_superuser", False):
+            return
+        membership = self._actor_membership(organization)
+        if membership is None or membership.role not in {
+            OrganizationMembership.Role.OWNER,
+            OrganizationMembership.Role.ADMIN,
+        }:
+            raise ValidationError({"detail": "You do not have permission to manage this organization."})
+
+    @transaction.atomic
+    def create(
+        self,
+        *,
+        name: str,
+        slug: str,
+        allowed_ips: list[str] | None = None,
+        settings: dict | None = None,
+        nomba_account_id=None,
+        nomba_client_id: str = "",
+        nomba_client_secret: str = "",
+        webhook_secret: str | None = None,
+    ) -> Organization:
+        organization = Organization(
+            name=name,
+            slug=slug,
+            allowed_ips=allowed_ips or [],
+            settings=settings or {},
+            nomba_account_id=nomba_account_id,
+            nomba_client_id=nomba_client_id or "",
+            nomba_client_secret=nomba_client_secret or "",
+            webhook_secret=webhook_secret or "",
+        )
+        organization.save()
+        if getattr(self.actor, "is_authenticated", False):
+            OrganizationMembership.objects.get_or_create(
+                organization=organization,
+                user=self.actor,
+                defaults={"role": OrganizationMembership.Role.OWNER},
+            )
+        return organization
+
+    @transaction.atomic
+    def update(self, organization: Organization, **fields) -> Organization:
+        self._require_manage_access(organization)
+        for key, value in fields.items():
+            if value is not None:
+                setattr(organization, key, value)
+        organization.save()
+        return organization
+
+    @transaction.atomic
+    def deactivate(self, organization: Organization) -> Organization:
+        self._require_manage_access(organization)
+        organization.is_active = False
+        organization.save(update_fields=["is_active", "updated_at"])
+        return organization
+
+    @transaction.atomic
+    def rotate_webhook_secret(self, organization: Organization) -> str:
+        self._require_manage_access(organization)
+        return organization.rotate_webhook_secret()
+
+    @transaction.atomic
+    def update_settings(self, organization: Organization, settings: dict) -> Organization:
+        self._require_manage_access(organization)
+        organization.set_settings(settings)
+        return organization
+
+    @transaction.atomic
+    def set_allowed_ips(self, organization: Organization, allowlist: list[str] | None) -> Organization:
+        self._require_manage_access(organization)
+        organization.set_allowed_ips(allowlist)
+        return organization
+
+
+class OrganizationMembershipService:
+    def __init__(self, *, organization: Organization | None = None, actor=None):
+        self.organization = organization
+        self.actor = actor
+
+    def _require_manage_access(self, organization: Organization) -> None:
+        if getattr(self.actor, "is_superuser", False):
+            return
+        membership = OrganizationMembership.objects.filter(organization=organization, user=self.actor).first()
+        if membership is None or membership.role not in {
+            OrganizationMembership.Role.OWNER,
+            OrganizationMembership.Role.ADMIN,
+        }:
+            raise ValidationError({"detail": "You do not have permission to manage memberships."})
+
+    @transaction.atomic
+    def add_member(self, *, organization: Organization, user, role: str) -> OrganizationMembership:
+        self._require_manage_access(organization)
+        if role not in OrganizationMembership.Role.values:
+            raise ValidationError({"role": "Invalid organization role."})
+        membership, created = OrganizationMembership.objects.get_or_create(
+            organization=organization,
+            user=user,
+            defaults={"role": role},
+        )
+        if not created and _role_rank(role) < _role_rank(membership.role):
+            membership.role = role
+            membership.save(update_fields=["role"])
+        return membership
+
+    @transaction.atomic
+    def update_member(self, membership: OrganizationMembership, *, role: str) -> OrganizationMembership:
+        self._require_manage_access(membership.organization)
+        if role not in OrganizationMembership.Role.values:
+            raise ValidationError({"role": "Invalid organization role."})
+        membership.role = role
+        membership.save(update_fields=["role"])
+        return membership
+
+    @transaction.atomic
+    def remove_member(self, membership: OrganizationMembership) -> None:
+        self._require_manage_access(membership.organization)
+        membership.delete()
+
+
+class OrganizationInvitationService:
+    def __init__(self, *, organization: Organization | None = None, actor=None):
+        self.organization = organization
+        self.actor = actor
+
+    def _require_manage_access(self, organization: Organization) -> None:
+        if getattr(self.actor, "is_superuser", False):
+            return
+        membership = OrganizationMembership.objects.filter(organization=organization, user=self.actor).first()
+        if membership is None or membership.role not in {
+            OrganizationMembership.Role.OWNER,
+            OrganizationMembership.Role.ADMIN,
+            OrganizationMembership.Role.BILLING_MANAGER,
+        }:
+            raise ValidationError({"detail": "You do not have permission to manage invitations."})
+
+    @transaction.atomic
+    def create_invitation(
+        self,
+        *,
+        organization: Organization,
+        invitee_email: str,
+        role: str,
+        expires_in_days: int = 7,
+    ) -> tuple[OrganizationInvitation, str]:
+        self._require_manage_access(organization)
+        invitee_email = invitee_email.strip().lower()
+        if role not in OrganizationMembership.Role.values:
+            raise ValidationError({"role": "Invalid organization role."})
+        if OrganizationMembership.objects.filter(organization=organization, user__email__iexact=invitee_email).exists():
+            raise ValidationError({"invitee_email": "This user is already a member of the organization."})
+        pending = OrganizationInvitation.objects.filter(
+            organization=organization,
+            invitee_email=invitee_email,
+            status=OrganizationInvitation.Status.PENDING,
+        ).first()
+        if pending:
+            raise ValidationError({"invitee_email": "A pending invitation already exists for this email."})
+        invitation, raw_token = OrganizationInvitation.create_invitation(
+            organization=organization,
+            invitee_email=invitee_email,
+            role=role,
+            invited_by=self.actor if getattr(self.actor, "is_authenticated", False) else None,
+            expires_in_days=expires_in_days,
+        )
+        return invitation, raw_token
+
+    @transaction.atomic
+    def resend_invitation(self, invitation: OrganizationInvitation, *, expires_in_days: int = 7) -> tuple[OrganizationInvitation, str]:
+        self._require_manage_access(invitation.organization)
+        if invitation.status != OrganizationInvitation.Status.PENDING:
+            raise ValidationError({"detail": "Only pending invitations can be resent."})
+        raw_token = OrganizationInvitation.generate_raw_token()
+        invitation.token_prefix = raw_token[:16]
+        invitation.token_hash = make_password(raw_token)
+        invitation.expires_at = timezone.now() + timedelta(days=expires_in_days)
+        invitation.save(update_fields=["token_prefix", "token_hash", "expires_at", "updated_at"])
+        return invitation, raw_token
+
+    @transaction.atomic
+    def revoke_invitation(self, invitation: OrganizationInvitation) -> OrganizationInvitation:
+        self._require_manage_access(invitation.organization)
+        invitation.revoke()
+        return invitation
+
+    @transaction.atomic
+    def accept_invitation(self, *, raw_token: str, user) -> OrganizationInvitation:
+        invitation = resolve_invitation(raw_token)
+        if invitation is None:
+            raise ValidationError({"token": "Invalid invitation token."})
+        if invitation.status == OrganizationInvitation.Status.REVOKED:
+            raise ValidationError({"detail": "This invitation has been revoked."})
+        if invitation.status == OrganizationInvitation.Status.ACCEPTED:
+            raise ValidationError({"detail": "This invitation has already been accepted."})
+        if invitation.expires_at <= timezone.now():
+            invitation.mark_expired()
+            raise ValidationError({"detail": "This invitation has expired."})
+        if user.email.strip().lower() != invitation.invitee_email:
+            raise ValidationError({"detail": "This invitation was issued to a different email address."})
+
+        membership, _created = OrganizationMembership.objects.get_or_create(
+            organization=invitation.organization,
+            user=user,
+            defaults={"role": invitation.role},
+        )
+        best_role = _highest_role(membership.role, invitation.role)
+        if best_role and best_role != membership.role:
+            membership.role = best_role
+            membership.save(update_fields=["role"])
+        invitation.mark_accepted(user=user)
+        return invitation
+
+
+class OrganizationAPIKeyService:
+    def __init__(self, *, organization: Organization | None = None, actor=None):
+        self.organization = organization
+        self.actor = actor
+
+    def _require_manage_access(self, organization: Organization) -> None:
+        if getattr(self.actor, "is_superuser", False):
+            return
+        membership = OrganizationMembership.objects.filter(organization=organization, user=self.actor).first()
+        if membership is None or membership.role not in {
+            OrganizationMembership.Role.OWNER,
+            OrganizationMembership.Role.ADMIN,
+        }:
+            raise ValidationError({"detail": "You do not have permission to manage API keys."})
+
+    @transaction.atomic
+    def create_key(self, *, organization: Organization, name: str, environment: str) -> tuple[OrganizationAPIKey, str]:
+        self._require_manage_access(organization)
+        if environment not in OrganizationAPIKey.Environment.values:
+            raise ValidationError({"environment": "Invalid API key environment."})
+        api_key, raw_key = OrganizationAPIKey.create_key(
+            organization=organization,
+            name=name,
+            environment=environment,
+        )
+        return api_key, raw_key
+
+    @transaction.atomic
+    def revoke_key(self, api_key: OrganizationAPIKey) -> OrganizationAPIKey:
+        self._require_manage_access(api_key.organization)
+        api_key.revoke()
+        return api_key
+
+    @transaction.atomic
+    def update_key(self, api_key: OrganizationAPIKey, *, name: str) -> OrganizationAPIKey:
+        self._require_manage_access(api_key.organization)
+        api_key.name = name
+        api_key.save(update_fields=["name"])
+        return api_key
+
+    @transaction.atomic
+    def rotate_key(self, api_key: OrganizationAPIKey) -> tuple[OrganizationAPIKey, str]:
+        self._require_manage_access(api_key.organization)
+        new_key, raw_key = OrganizationAPIKey.create_key(
+            organization=api_key.organization,
+            name=api_key.name,
+            environment=api_key.environment,
+        )
+        api_key.revoke()
+        return new_key, raw_key
