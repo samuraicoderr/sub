@@ -162,6 +162,10 @@ MY_APPS = [
     "src.common",           # Shared utilities, custom exceptions, base models
     "src.files",            # File uploads, media management, document templates    
     "src.notifications",    # SMS, email, and in-app alert triggers and templates
+    "src.organizations",
+    "src.payment_gateway.subscription_engine",
+    "src.developer_api",
+    "src.developer_dashbaord",
 ]
 
 
