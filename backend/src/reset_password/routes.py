@@ -88,7 +88,7 @@ class MyResetPasswordConfirmViewSet(ResetPasswordConfirmViewSet):
         - Override `get()` for frontend rendering behavior
     """
 
-    template_name = "users/auth/password_reset_confirm.html" #nombapay/src/users/templates/users/auth/password_reset_confirm.html
+    template_name = "users/auth/password_reset_confirm.html" #sub/src/users/templates/users/auth/password_reset_confirm.html
 
     def create(self, request, *args, **kwargs):
         """

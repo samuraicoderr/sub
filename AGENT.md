@@ -1,4 +1,4 @@
-# AGENT.md — Nombapay
+# AGENT.md — Sub
 
 > Instruction manual for AI coding assistants working on this codebase.
 > Read this file completely before writing any code, editing any file, or answering any architecture question.
@@ -7,7 +7,7 @@
 
 ## What This Project Is
 
-**Nombapay** is a managed recurring-billing engine built on top of Nomba's payment primitives. It gives downstream product teams a production-grade subscriptions layer so they do not have to build one themselves.
+**Sub** is a managed recurring-billing engine built on top of Nomba's payment primitives. It gives downstream product teams a production-grade subscriptions layer so they do not have to build one themselves.
 
 Stack: Django (backend) + Next.js (frontend).
 
@@ -23,7 +23,7 @@ This is a **hackathon project** judged on four criteria — every line of code m
 ## Repository Layout
 
 ```
-nombapay/
+sub/
 ├── .docs/
 │   └── nomba-docs/          ← Authoritative Nomba API reference (read before any Nomba call)
 │       ├── accounts/
@@ -393,7 +393,7 @@ Every state transition and meaningful billing event emits a `WebhookEvent`. Thin
 
 Full event list: `customer.created`, `plan.created`, `subscription.created`, `subscription.trialing`, `subscription.activated`, `subscription.past_due`, `subscription.unpaid`, `subscription.canceled`, `subscription.reactivated`, `subscription.trial_will_end`, `subscription.plan_changed`, `invoice.created`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`, `payment.succeeded`, `payment.failed`, `dunning.attempt_scheduled`, `dunning.attempt_failed`, `dunning.exhausted`.
 
-Signature header: `Nombapay-Signature: t=<unix>,v1=<hmac_sha256_hex>`.
+Signature header: `Sub-Signature: t=<unix>,v1=<hmac_sha256_hex>`.
 
 Payloads are signed with the organization's webhook secret. Store before dispatch. Retry with exponential backoff (max 5 attempts over 24 hours).
 

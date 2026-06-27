@@ -1,8 +1,8 @@
-# Nombapay — Product Requirements Document
+# Sub — Product Requirements Document
 
 **Version:** 1.1  
 **Status:** Draft  
-**Product:** Nombapay — Managed Subscriptions Engine on Nomba  
+**Product:** Sub — Managed Subscriptions Engine on Nomba  
 **Audience:** Engineering, Product, Hackathon Judges
 
 ---
@@ -11,7 +11,7 @@
 
 Nomba exposes mature payment primitives (Checkout, Tokenised Cards, Charge API, Transfers, Debit Mandates) but ships no managed subscriptions layer. Downstream product teams repeatedly rebuild recurring billing from scratch — an expensive, error-prone duplication of effort.
 
-**Nombapay** is a developer-first subscriptions infrastructure platform that abstracts all of that complexity. It provides a complete, production-grade recurring billing engine on top of Nomba's primitives, exposing clean APIs that downstream teams can integrate against in hours, not months.
+**Sub** is a developer-first subscriptions infrastructure platform that abstracts all of that complexity. It provides a complete, production-grade recurring billing engine on top of Nomba's primitives, exposing clean APIs that downstream teams can integrate against in hours, not months.
 
 ---
 
@@ -52,7 +52,7 @@ Nomba exposes mature payment primitives (Checkout, Tokenised Cards, Charge API, 
 ## 4. Users & Personas
 
 ### Primary: Downstream Developer (API Consumer)
-A software engineer at a product company (e.g., a SaaS, marketplace, or fintech) integrating Nombapay into their platform to handle recurring billing for their end users.
+A software engineer at a product company (e.g., a SaaS, marketplace, or fintech) integrating Sub into their platform to handle recurring billing for their end users.
 
 **Needs:**
 - Predictable, versioned API endpoints
@@ -326,7 +326,7 @@ Illegal transitions raise a `ValidationError` with an explicit message. State ch
 Dunning sophistication is a primary judging criterion.
 
 ### 7.1 Dunning Philosophy
-A single failed charge must never silently terminate a subscription. Nombapay implements a configurable, deterministic retry schedule that gives customers time to resolve payment issues.
+A single failed charge must never silently terminate a subscription. Sub implements a configurable, deterministic retry schedule that gives customers time to resolve payment issues.
 
 ### 7.2 Default Retry Schedule
 
@@ -361,7 +361,7 @@ The following webhook events trigger downstream notification flows:
 
 ## 8. Proration
 
-When a customer changes plans mid-cycle, Nombapay calculates the unused value of the current plan and credits or charges the difference.
+When a customer changes plans mid-cycle, Sub calculates the unused value of the current plan and credits or charges the difference.
 
 ### 8.1 Proration Formula
 
@@ -561,7 +561,7 @@ Every meaningful domain event emits a `WebhookEvent`. Events are stored before d
 ### 10.3 Signature Verification
 
 ```
-Nombapay-Signature: t=1717228800,v1=<hmac_sha256_hex>
+Sub-Signature: t=1717228800,v1=<hmac_sha256_hex>
 ```
 
 Downstream systems must verify the signature using their webhook secret.
@@ -596,7 +596,7 @@ POST /api/v1/portal/sessions/
 
 Response:
 {
-  "url": "https://portal.nombapay.io/s/pss_01J...",
+  "url": "https://portal.sub.io/s/pss_01J...",
   "expires_at": "2025-06-01T10:00:00Z"
 }
 ```
@@ -672,7 +672,7 @@ The Nomba HTTP client lives at:
 backend/src/lib/clients/nomba.py
 ```
 
-This is a **pure, reusable API client** — it knows nothing about Nombapay's domain models, services, or business logic. It is structured to be portable across projects. It covers the full surface of Nomba's API and maps directly to the docs in `.docs/nomba-docs/`:
+This is a **pure, reusable API client** — it knows nothing about Sub's domain models, services, or business logic. It is structured to be portable across projects. It covers the full surface of Nomba's API and maps directly to the docs in `.docs/nomba-docs/`:
 
 ```python
 # backend/src/lib/clients/nomba.py
@@ -722,7 +722,7 @@ class NombaClient:
 
 ### 12.3 Subscription Engine Integration Adapters
 
-The `subscription_engine` consumes `NombaClient` through domain-specific adapter modules. These adapters translate between Nombapay's domain language and the raw Nomba API, and are the only place where `NombaClient` is imported inside the payment gateway:
+The `subscription_engine` consumes `NombaClient` through domain-specific adapter modules. These adapters translate between Sub's domain language and the raw Nomba API, and are the only place where `NombaClient` is imported inside the payment gateway:
 
 ```
 backend/src/payment_gateway/subscription_engine/integrations/
@@ -734,7 +734,7 @@ backend/src/payment_gateway/subscription_engine/integrations/
 
 ### 12.4 Nomba API Sections Used by Subscription Engine
 
-| Nomba Doc Section | Adapter Module | Usage in Nombapay |
+| Nomba Doc Section | Adapter Module | Usage in Sub |
 |---|---|---|
 | `authenticate/` | `NombaClient` (internal) | Token acquisition and refresh for all API calls |
 | `charge/` | `charges.py`, `tokenization.py`, `checkout.py` | Initial checkout, card tokenization, recurring charges, OTP flows |
@@ -750,7 +750,7 @@ backend/src/payment_gateway/subscription_engine/integrations/
 - Services (`subscription_engine/services/`) call adapters, never `NombaClient` directly.
 - ViewSets call services, never adapters or `NombaClient` directly.
 - All Nomba API shapes are implemented by reading `.docs/nomba-docs/` — never assumed from memory.
-- Nomba errors are caught in adapters and re-raised as Nombapay domain exceptions before reaching services.
+- Nomba errors are caught in adapters and re-raised as Sub domain exceptions before reaching services.
 - All Nomba responses that result in a charge are logged to `AuditLog` with `nomba_reference` stored on the `Payment` record.
 
 ---
@@ -1009,7 +1009,7 @@ Renewal is handled by a scheduled Celery task that:
 
 ## 18. Judging Criteria Mapping
 
-| Criterion | How Nombapay Addresses It |
+| Criterion | How Sub Addresses It |
 |---|---|
 | **State-machine completeness** | 7 explicit states, validated transitions, service-layer enforcement, no boolean flags |
 | **Dunning sophistication** | Configurable retry schedule, `DunningAttempt` records, customer notification events, `unpaid` state for exhausted dunning |
@@ -1037,7 +1037,7 @@ The following are explicitly deferred to future versions:
 
 | Term | Definition |
 |---|---|
-| Organization | A developer company or team using Nombapay (multi-tenancy unit) |
+| Organization | A developer company or team using Sub (multi-tenancy unit) |
 | Customer | A billable end-user of a downstream product |
 | Plan | A pricing configuration (amount, interval, features) |
 | Subscription | The active contract between a Customer and a Plan |
