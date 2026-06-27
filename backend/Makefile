@@ -95,6 +95,10 @@ superuser:
 migrate:
 	uv run python manage.py migrate
 
+check:
+	uv run python manage.py check
+
+	
 new-app:
 	uv run python scripts/create_django_app.py
 

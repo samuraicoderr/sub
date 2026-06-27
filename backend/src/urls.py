@@ -25,6 +25,7 @@ from src.users.urls import (
     auth_router,
     oauth_router,
 )
+from src.developer_api.urls import developer_api_router
 from src.common.urls import common_router
 from src.notifications.urls import notification_router
 from src.reset_password.routes import password_reset_router
@@ -42,6 +43,7 @@ sub_routers = [
     [oauth_router, "oauth"],
     # [files_router, "files"],
     [notification_router, "notifications"],
+    [developer_api_router, "developer_api"],
     # [common_router, "common"],
     [password_reset_router, "password_reset", "password_reset"],
     # App's Studio routes
