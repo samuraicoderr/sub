@@ -335,6 +335,13 @@ class Onboarding:
 
         profile_picture = ProfilePictureField(required=True)
 
+    class CreateOrganizationSerializer(UseOnboardingTokenSerializer):
+        organization_name = serializers.CharField(max_length=255, write_only=True, required=True)
+
+    class AcceptOrRejectOrganizationInviteSerializer(UseOnboardingTokenSerializer):
+        organization_invite_id = serializers.UUIDField(write_only=True, required=True)
+        action = serializers.ChoiceField(choices=["accept", "decline"], write_only=True, required=True)
+
 
 # ─────────────────────────────────────────────
 # OAUTH

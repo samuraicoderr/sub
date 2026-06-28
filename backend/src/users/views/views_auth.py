@@ -78,6 +78,13 @@ from src.users.utils import (
     verify_signed_token,
 )
 
+from src.organizations.models import Organization, OrganizationInvitation
+from src.organizations.services import OrganizationService
+from src.organizations.serializers import (
+    MinOrganizationSerializer,
+    MinOrganizationInvitationSerializer,
+)
+
 
 
 
@@ -172,6 +179,9 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         "set_username": Onboarding.ChangeUserNameSerializer,
         "set_profile_picture": Onboarding.ChangeProfilePictureSerializer,
         "get_onboarding_user_data": Onboarding.UseOnboardingTokenSerializer,
+        "create_organization": Onboarding.CreateOrganizationSerializer,
+        "fetch_organization_invites": Onboarding.UseOnboardingTokenSerializer,
+        "accept_or_reject_organization_invite": Onboarding.AcceptOrRejectOrganizationInviteSerializer,
         "join_waitlist": WaitListSerializer,      # was missing
         "check_username": Onboarding.CheckUserNameSerializer,
         "qr_image_for_2fa": EmptySerializer,      # GET with no body
@@ -209,6 +219,9 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         "check_username": (AllowAny,),
         "set_password": (AllowAny,),
         "get_onboarding_user_data": (AllowAny,),
+        "create_organization": (AllowAny,),
+        "fetch_organization_invites": (AllowAny,),
+        "accept_or_reject_organization_invite": (AllowAny,),
     }
 
     # ── Waitlist ──────────────────────────────
@@ -867,6 +880,111 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         return Response(
             {
                 "message": "phone number verified",
+                **(_onboarding_required_response(user, include_token=False).data),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    # ── Onboarding Organization ─────────────────────────────
+
+    @action(detail=False, methods=["post"], url_path="onboarding/organization/create_organization")
+    def create_organization(self, request):
+        """
+        Create an organization for the user during onboarding.
+        Requires a valid onboarding token. Advances onboarding on success.
+        """
+        serializer = self.get_serializer_class()(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = _resolve_user_from_onboarding_token(
+            serializer.validated_data["onboarding_token"]
+        )
+
+        if user.is_onboarding_completed():
+            raise ValidationError({"error": "onboarding_already_completed"})
+        if user.is_future_step(User.OnboardingStatus.NEEDS_ORGANIZATION):
+            raise ValidationError({"error": "user has not yet reached the organization creation step"})
+
+        with transaction.atomic():
+            org = (
+                OrganizationService(user=user)
+                    .create_organization(
+                        name=serializer.validated_data["organization_name"],
+                    )
+            )
+            user.advance_onboarding(from_step=User.OnboardingStatus.NEEDS_ORGANIZATION, to_commit=False)
+            user.save()
+
+        return Response(
+            {
+                "message": "organization created",
+                "organization": MinOrganizationSerializer(org).data,
+                **(_onboarding_required_response(user, include_token=False).data),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=False, methods=["post"], url_path="onboarding/organization/fetch_organization_invites")
+    def fetch_organization_invites(self, request):
+        """
+        Fetch pending organization invites for the user during onboarding.
+        Requires a valid onboarding token. Does not advance onboarding.
+        """
+        serializer = self.get_serializer_class()(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = _resolve_user_from_onboarding_token(
+            serializer.validated_data["onboarding_token"]
+        )
+
+        if user.is_onboarding_completed():
+            raise ValidationError({"error": "onboarding_already_completed"})
+
+        invites = OrganizationService(user=user).get_invites_for_user()
+        return Response(
+            {
+                "organization_invites": MinOrganizationInvitationSerializer(invites, many=True, context={"request": request}).data
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+    @action(detail=False, methods=["post"], url_path="onboarding/organization/accept_or_reject_organization_invite")
+    def accept_or_reject_organization_invite(self, request):
+        """Accept or reject an organization invite during onboarding."""
+        serializer = self.get_serializer_class()(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = _resolve_user_from_onboarding_token(
+            serializer.validated_data["onboarding_token"]
+        )
+        if user.is_future_step(User.OnboardingStatus.NEEDS_ORGANIZATION):
+            raise ValidationError({"error": "user has not yet reached the organization step"})
+
+        invite_id = serializer.validated_data["organization_invite_id"]
+        action = serializer.validated_data["action"]
+        invite = (
+            OrganizationService(user=user)
+                .get_organization_invite(invite_id=invite_id)
+        )
+
+        if invite is None:
+            raise ValidationError({"error": "organization invite not found it may have expired, been disabled or already responded to."})
+        
+        with transaction.atomic():
+            if action == "accept":
+                OrganizationService(user=user).accept_invitation(invite)
+            elif action == "decline":
+                OrganizationService(user=user).decline_invitation(invite)
+            else:
+                raise ValidationError({"error": "invalid action"})
+
+            user.advance_onboarding(from_step=User.OnboardingStatus.NEEDS_ORGANIZATION, to_commit=False)
+            user.save()
+
+        return Response(
+            {
+                "message": f"organization invite {action}ed",
                 **(_onboarding_required_response(user, include_token=False).data),
             },
             status=status.HTTP_200_OK,
