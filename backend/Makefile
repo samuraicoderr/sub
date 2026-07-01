@@ -5,7 +5,7 @@ include .env
 export
 
 PY=3.14
-PROJECT_NAME=nombapay
+PROJECT_NAME=sub
 SERVER_PORT=9000
 
 .DEFAULT_GOAL := run
@@ -98,7 +98,7 @@ migrate:
 check:
 	uv run python manage.py check
 
-	
+
 new-app:
 	uv run python scripts/create_django_app.py
 

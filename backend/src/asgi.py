@@ -1,5 +1,5 @@
 """
-ASGI config for nombapay project.
+ASGI config for sub project.
 
 Handles both HTTP (via Django WSGI adapter) and WebSocket (via Django Channels).
 """

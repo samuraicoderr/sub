@@ -12,5 +12,5 @@ Here's a sample format for an entry:
 
 ## Backend Handoff Status
 
-- [x] Lock in the Nombapay backend structure from the PRD (Completed on 2026-06-21)
+- [x] Lock in the Sub backend structure from the PRD (Completed on 2026-06-21)
   - Added repo-level guidance in `AGENT.md` so future agents follow the `users` app pattern: `ViewSetHelperMixin`, action-based serializers/permissions, and router-first endpoint wiring.

@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: nombapay API
+  title: sub API
   version: 1.0.0
-  description: Backend API documentation for nombapay
+  description: Backend API documentation for sub
 paths:
   /api/v1/auth/join_waitlist/:
     post:
