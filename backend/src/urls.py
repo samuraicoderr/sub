@@ -20,6 +20,7 @@ from src.users.auth import (
     RefreshTokenView,
 )
 from src.files.urls import files_router
+from src.organizations.urls import organizations_router
 from src.users.urls import (
     users_router,
     auth_router,
@@ -43,6 +44,7 @@ sub_routers = [
     [oauth_router, "oauth"],
     # [files_router, "files"],
     [notification_router, "notifications"],
+    [organizations_router, "organizations"],
     [developer_api_router, "developer_api"],
     # [common_router, "common"],
     [password_reset_router, "password_reset", "password_reset"],
