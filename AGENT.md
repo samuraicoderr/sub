@@ -1,323 +1,462 @@
-# Medibook Coding Notes
+# AGENT.md — Nombapay
 
-This repo is split into a Next.js frontend and a Django backend.
-Always follow existing patterns first, then extend them consistently.
-
-This project values **beautiful, scalable, production-grade code**.
-Prefer clear architecture over clever shortcuts.
+> Instruction manual for AI coding assistants working on this codebase.
+> Read this file completely before writing any code, editing any file, or answering any architecture question.
 
 ---
 
-# Engineering Philosophy
+## What This Project Is
 
-- Write code as if it will scale to thousands of users.
-- Optimize for **clarity, separation of concerns, and long-term maintainability**.
-- Prefer explicit structure over implicit magic.
-- Keep view layers thin and business logic isolated.
-- Favor consistency over novelty.
+**Nombapay** is a managed recurring-billing engine built on top of Nomba's payment primitives. It gives downstream product teams a production-grade subscriptions layer so they do not have to build one themselves.
 
-Beautiful code in this project means:
-- Clear responsibilities
-- Small, composable units
-- Explicit naming
-- No hidden side effects
-- Predictable patterns across apps
+Stack: Django (backend) + Next.js (frontend).
+
+This is a **hackathon project** judged on four criteria — every line of code must reflect them:
+
+1. State-machine completeness
+2. Dunning sophistication
+3. Multi-tenant cleanliness
+4. API ergonomics for downstream developers
 
 ---
 
-# Backend Architecture Principles
-
-## 1. Service-Oriented Pattern (IMPORTANT)
-
-Business logic should live in **service classes**, not inside viewsets.
-
-### Rules
-
-- ViewSets orchestrate.
-- Serializers validate and shape data.
-- Services contain business logic.
-- Models represent state only.
-
-Avoid:
-- Fat viewsets
-- Logic-heavy serializers
-- Random helper functions scattered across modules
-
-Prefer:
+## Repository Layout
 
 ```
-apps/
-  appointments/
-    services/
-      booking_service.py
-      availability_service.py
+nombapay/
+├── .docs/
+│   └── nomba-docs/          ← Authoritative Nomba API reference (read before any Nomba call)
+│       ├── accounts/
+│       ├── authenticate/
+│       ├── charge/
+│       ├── direct_debits/
+│       ├── traansactions/
+│       └── transfers/
+│
+├── backend/
+│   └── src/
+│       ├── users/                    ← Auth, profiles, sessions
+│       ├── organizations/            ← Multi-tenancy, API keys, IP whitelist
+│       │
+│       ├── payment_gateway/          ← Umbrella for all payment-domain apps
+│       │   └── subscription_engine/  ← Core billing domain (only app in v1)
+│       │       ├── models/
+│       │       ├── services/
+│       │       ├── selectors/
+│       │       └── integrations/     ← Nomba adapter modules (NOT the client)
+│       │
+│       ├── developer_api/            ← Public-facing API endpoints only
+│       │   ├── views/
+│       │   ├── serializers/
+│       │   ├── urls.py
+│       │   └── permissions.py        ← IsAPIKeyAuthenticated lives here
+│       │
+│       ├── developer_dashboard/      ← Internal dashboard endpoints only
+│       │   ├── views/
+│       │   ├── serializers/
+│       │   └── urls.py
+│       │
+│       └── lib/
+│           └── clients/
+│               └── nomba.py          ← Pure Nomba HTTP client (no Django, reusable)
+│
+└── frontend/                         ← Next.js (App Router)
 ```
 
-### Service Class Pattern
+---
 
-Use classes instead of loose functions.
+## Absolute Rules (Never Violate)
+
+These apply to every file in this repo without exception.
+
+### 1. Business logic lives in services only
+
+```
+✅ services/          → all business logic, state transitions, orchestration
+❌ views / viewsets   → HTTP plumbing only
+❌ serializers        → validation and representation only
+❌ models             → persistence only
+```
+
+If you find yourself writing `if subscription.status == ...` inside a viewset or serializer, stop and move it to a service.
+
+### 2. The subscription state machine is explicit
+
+Never use boolean flags (`is_active`, `is_cancelled`) to represent subscription state. Always use `status = CharField(choices=SubscriptionStatus.choices)`.
+
+Valid states: `trialing`, `active`, `past_due`, `unpaid`, `canceled`, `incomplete`, `incomplete_expired`.
+
+Every transition must:
+- Be validated in a service method
+- Raise `ValidationError` for illegal transitions
+- Write an `AuditLog` entry
+- Emit a `WebhookEvent`
 
 ```python
-class AppointmentBookingService:
-    def __init__(self, *, user):
-        self.user = user
-
-    def book(self, doctor, slot):
-        self._validate_slot(slot)
-        return self._create_appointment(doctor, slot)
-
-    def _validate_slot(self, slot):
-        ...
-
-    def _create_appointment(self, doctor, slot):
-        ...
+# Correct pattern
+def cancel(self, subscription):
+    if subscription.status not in [SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE]:
+        raise ValidationError("Subscription cannot be canceled from current state.")
+    subscription.status = SubscriptionStatus.CANCELED
+    subscription.save(update_fields=["status"])
 ```
 
-### When to use which method type?
+### 3. Every entity is organization-scoped
 
-- `@staticmethod` → pure utility logic that does not depend on class or instance state
-- `@classmethod` → factory constructors or alternative constructors
-- instance methods → when state (`self`) matters
-- private methods (`_method`) → internal workflow steps
-
-Prefer instance-based services when a workflow has context (e.g., user, request).
-
----
-
-# Backend Conventions
-
-## ViewSets
-
-- Put API logic in DRF `GenericViewSet` classes using  `rest_framework.mixins.[ListModelMixin, RetrieveModelMixin, CreateModelMixin, UpdateModelMixin, DestroyModelMixin]` where appropriate.
-- Subclass `ViewSetHelperMixin` from `backend/src/lib/django/views_mixin.py`.
-- Each viewset must define:
-  - `serializers`
-  - `permissions`
-  - `filters`
-
-All action-config should be dictionary-driven and keyed by `self.action`.
-
-Example:
+Every model that belongs to the subscription engine must have a non-nullable `organization` FK. Every queryset must filter by it. No exceptions.
 
 ```python
-class AppointmentViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
-    serializers = {
-        "book": BookAppointmentSerializer,
-        "default": AppointmentSerializer,
-        "public": PublicAppointmentSerializer,
-    }
-
-    permissions = {
-        "book": [IsAuthenticated],
-        "default": [IsAuthenticated],
-        "public": [AllowAny],
-    }
-
-    @action(detail=False, methods=["post"])
-    def book(self, request):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        service = AppointmentBookingService(user=request.user)
-        appointment = service.book(**serializer.validated_data)
-
-        return Response(
-            AppointmentSerializer(appointment).data,
-            status=status.HTTP_201_CREATED,
-        )
+# Correct — always
+def get_queryset(self):
+    return Subscription.objects.filter(organization=self.request.organization)
 ```
 
-## Action Rules
+Never return unscoped querysets. Never allow cross-organization access at any layer.
 
-- Use `@action(detail=False, ...)` for custom endpoints.
-- Never create ad hoc function-based views.
-- Keep endpoint names explicit and small.
-- Let `ViewSetHelperMixin` resolve serializers, permissions, and filters.
-- Use `admin_` prefix for admin-only endpoints.
+### 4. Money is always integers in kobo
+
+Never use `float` or `Decimal` for monetary amounts in business logic. Store as `IntegerField` in kobo (1 NGN = 100 kobo). Convert to display format only at serializer output.
+
+### 5. All billing workflows are atomic
+
+Every service method that touches money must be wrapped in `@transaction.atomic`. A billing workflow that partially commits is a bug.
+
+### 6. Nomba calls follow the three-layer chain
+
+```
+service → integrations adapter → NombaClient
+```
+
+- Services call adapters in `subscription_engine/integrations/`. Never `NombaClient` directly.
+- `NombaClient` (`src/lib/clients/nomba.py`) is pure Python — zero Django imports, zero domain models.
+- Before implementing any `NombaClient` method, read the corresponding `.docs/nomba-docs/<section>/<file>.md`. Never assume API shape from memory.
+
+### 7. Webhooks are stored before dispatch
+
+`WebhookEvent` records are written to the database before any delivery attempt. Delivery happens asynchronously via Celery. Never fire-and-forget.
+
+### 8. Dunning never silently kills a subscription
+
+A single failed charge moves the subscription to `past_due` and schedules a `DunningAttempt`. Only after all retries are exhausted does it transition to `unpaid`. `canceled` requires an explicit action.
 
 ---
 
-# Production-Grade Best Practices
+## App Responsibilities
 
-## Separation of Concerns
+### `users/`
+Authentication, authorization, user profiles, session handling. A user may belong to multiple organizations via `OrganizationMembership`.
 
-- Views → HTTP orchestration
-- Serializers → validation & transformation
-- Services → business logic
-- Models → persistence & relations
-- Selectors (optional) → complex read queries
+### `organizations/`
+Organization lifecycle, membership management, API key generation/revocation, IP whitelisting, environment separation (live / sandbox). The multi-tenancy layer.
 
-If logic grows, extract:
-- `services/`
-- `selectors/`
-- `tasks/` (for async jobs later)
+### `payment_gateway/subscription_engine/`
+All domain models, service classes, selector classes, and Nomba integration adapters. **This is the only place domain logic lives.**
+
+Internal structure:
+```
+subscription_engine/
+├── models/
+│   ├── customer.py
+│   ├── plan.py
+│   ├── subscription.py
+│   ├── invoice.py
+│   ├── payment.py
+│   ├── payment_method.py
+│   ├── dunning_attempt.py
+│   ├── entitlement.py
+│   ├── audit_log.py
+│   ├── webhook_event.py
+│   └── coupon.py
+├── services/
+│   ├── subscription_creation_service.py
+│   ├── subscription_cancel_service.py
+│   ├── plan_change_service.py
+│   ├── invoice_generation_service.py
+│   ├── payment_service.py
+│   ├── dunning_service.py
+│   ├── payment_retry_service.py
+│   ├── entitlement_service.py
+│   ├── webhook_dispatch_service.py
+│   ├── portal_session_service.py
+│   ├── coupon_service.py
+│   └── proration_service.py
+├── selectors/           ← complex read queries, no writes
+└── integrations/
+    ├── charges.py       ← card charges for renewals and dunning
+    ├── checkout.py      ← checkout session creation
+    ├── mandates.py      ← direct debit mandate lifecycle
+    └── tokenization.py  ← card save / OTP flows
+```
+
+### `developer_api/`
+ViewSets and serializers for the public developer-facing REST API. Auth: `IsAPIKeyAuthenticated`. No business logic. Imports services from `subscription_engine`.
+
+All routes mount under `/api/v1/`.
+
+### `developer_dashboard/`
+ViewSets and serializers for the internal dashboard API consumed by the Next.js frontend. Auth: session / JWT with `OrganizationMembership` check. No business logic. Imports services from `subscription_engine`.
+
+All routes mount under `/api/v1/dashboard/`.
+
+### `lib/clients/nomba.py`
+Pure Nomba HTTP client. No Django. No models. Portable. Every method maps 1:1 to a doc file in `.docs/nomba-docs/`. Implement from the docs, not from memory.
 
 ---
 
-## Transactions
-
-For multi-step DB workflows:
+## Service Class Pattern
 
 ```python
-from django.db import transaction
+class SubscriptionCreationService:
+    def __init__(self, *, organization, actor):
+        self.organization = organization
+        self.actor = actor
 
-@transaction.atomic
-def book(...):
-    ...
+    @transaction.atomic
+    def create(self, customer, plan, payment_method, coupon=None):
+        subscription = self._create_subscription(customer, plan, payment_method)
+        invoice = self._generate_invoice(subscription, coupon)
+        self._attempt_payment(invoice)
+        self._grant_entitlements(subscription)
+        self._emit_webhook(subscription)
+        self._write_audit(subscription)
+        return subscription
 ```
 
-Never leave state partially written.
+Rules:
+- Always `__init__(self, *, organization, actor)` — keyword-only.
+- Public methods mirror domain verbs: `activate()`, `cancel()`, `retry_payment()`, `apply_coupon()`.
+- Private methods (`_method`) are internal steps, never called from outside the service.
+- `@staticmethod` for pure logic with no instance state.
+- `@classmethod` for alternative constructors only.
 
 ---
 
-## Query Optimization
+## Authentication
 
-- Always use `select_related` and `prefetch_related` where appropriate.
-- Avoid N+1 queries.
-- Keep queryset logic inside:
-  - `get_queryset()`
-  - or selector classes
+### Public Developer API — `IsAPIKeyAuthenticated`
+Defined in `src/developer_api/permissions.py`. Applied to every viewset in `developer_api/`.
 
----
-
-## Validation Rules
-
-- Basic shape validation → serializer
-- Cross-entity validation → service layer
-- Never rely only on frontend validation.
-
----
-
-## Error Handling
-
-- Raise DRF `ValidationError` for user errors.
-- Keep error messages short and explicit.
-- Do not leak internal details.
-
----
-
-## Scaling Mindset
-
-Even though this is a final-year project:
-
-- Avoid tight coupling between apps.
-- Avoid circular imports.
-- Design services so they can later move to:
-  - background jobs
-  - Celery tasks
-  - microservices (if needed)
-
----
-
-## Naming Conventions
-
-- Use full words (no cryptic abbreviations).
-- Service classes should end with `Service`.
-- Selector classes should end with `Selector`.
-- Keep file names aligned with class purpose.
-
-Good:
-
-- `appointment_booking_service.py`
-- `doctor_availability_service.py`
-
-Avoid:
-
-- `helpers.py`
-- `utils.py` (unless truly generic)
-
----
-
-# Users App Pattern (Reference Implementation)
-
-The `users` app is the architectural reference.
-
-All viewsets:
-- subclass `ViewSetHelperMixin + GenericViewSet`
-- declare `serializers`, `permissions`, `filters`
-- expose endpoints with `@action`
-- keep business logic out of the view layer
-
-Mirror this structure in new apps.
-
----
-
-# Model Guidance
-
-- Use clear nouns.
-- Keep schema minimal for MVP.
-- No speculative fields.
-- Add constraints where logically required.
-- Use indexes for frequently queried fields.
-- Prefer explicit `related_name`.
-
----
-
-# Routing Guidance
-
-- Register viewsets in app-level `routers.py`.
-- Export routers to `backend/src/urls.py`.
-- Keep route names predictable.
-- Avoid deeply nested routes unless necessary.
-- and add them like thus in `backend/src/urls.py`:
+What it does on a valid request:
+- Extracts `Bearer` key from `Authorization` header
+- Resolves to `OrganizationAPIKey` record (via hashed lookup)
+- Validates: key active, organization active, IP whitelist
+- Sets `request.organization` and `request.api_key_environment`
 
 ```python
-# ...
-sub_routers = [
-    [users_router, "user"],
-    [auth_router, "auth"],
-    [oauth_router, "oauth"],
-    # [files_router, "files"],
-    [notification_router, "notifications"],
-    [chats_router, "chats"],
-    # [common_router, "common"],
-    [password_reset_router, "password_reset", "password_reset"],
-    # App's Studio routes
-    # ... other routers
-]
-
-
-urlpatterns = [
-    # api
-    *super_lazy_path("api/v1/", sub_routers, use_tag_as_default_namespace=False),
-]
-# ...
+class IsAPIKeyAuthenticated(BasePermission):
+    def has_permission(self, request, view):
+        raw_key = self._extract_key(request)
+        if not raw_key:
+            return False
+        api_key = self._resolve_key(raw_key)
+        if not api_key or not api_key.is_active:
+            return False
+        if not self._ip_allowed(request, api_key.organization):
+            return False
+        request.organization = api_key.organization
+        request.api_key_environment = api_key.environment
+        return True
 ```
 
----
-
-# Project Scope (Strict)
-
-This is a final-year project. Stay within PRD:
-
-- hospital discovery
-- doctor onboarding/invites
-- doctor availability
-- appointment booking
-- appointment reminders & calendar export (later)
-- appointment-scoped chat
-
-Do NOT expand into:
-- medical records
-- payments
-- insurance
-- video calls
-- AI features
+### Dashboard API — Session / JWT + Membership
+Standard DRF session or JWT auth. Every view additionally checks that `request.user` has an `OrganizationMembership` for the requested organization with an appropriate role.
 
 ---
 
-# Code Quality Standards
+## `PLATFORM_SURFACE` Routing
 
-Before writing code, ask:
+The setting `PLATFORM_SURFACE` in Django settings controls which URL groups are mounted. The main `urls.py` reads it at startup:
 
-- Is this responsibility in the correct layer?
-- Is the logic reusable?
-- Would another developer understand this in 30 seconds?
-- Is this scalable?
-- Is this consistent with existing patterns?
+| Value | What is mounted |
+|---|---|
+| `DEVELOPER_API` | `/api/v1/` (developer_api) only |
+| `DEVELOPER_DASHBOARD` | `/api/v1/dashboard/` (developer_dashboard) only |
+| `ALL` | Both (default for local dev) |
 
-If something feels messy, refactor early.
+Health (`/health/`) and schema (`/api/docs/`) endpoints are always mounted regardless of surface. The OpenAPI schema reflects only the mounted surface — do not combine schemas across surfaces in one document.
+
+When adding a new endpoint, place it in the correct app (`developer_api` or `developer_dashboard`). Never add subscription engine routes directly to the main `urls.py`.
 
 ---
 
-Full PRD is at @.docs/PRD.MD
+## Nomba Integration
+
+### The docs are the source of truth
+
+```
+.docs/nomba-docs/
+├── authenticate/    → token lifecycle
+├── charge/          → card capture, OTP, checkout, saved cards
+├── direct_debits/   → mandate create/update/status
+├── traansactions/   → transaction history
+├── transfers/       → bank lookup, bank transfer, wallet transfer
+└── accounts/        → account balances and details
+```
+
+Before writing or modifying any `NombaClient` method, open the relevant `.md` file. Every request shape, response shape, and auth requirement is defined there. Do not infer from training data.
+
+### Call chain
+
+```
+SubscriptionService
+    └── integrations/charges.py          (adapter — domain language)
+            └── lib/clients/nomba.py     (pure HTTP — Nomba language)
+```
+
+### `NombaClient` method map
+
+| Doc folder | Client methods |
+|---|---|
+| `authenticate/` | `obtain_access_token`, `refresh_access_token`, `revoke_access_token` |
+| `charge/` | `submit_customer_card_details`, `submit_customer_card_otp`, `get_user_saved_cards`, `request_otp_before_saving_card`, `fetch_checkout_transaction_details`, `cancel_checkout_transaction`, `fetch_checkout_flash_account_number`, `get_order_details` |
+| `direct_debits/` | `create_direct_debit`, `debit_mandate`, `check_direct_debit_status`, `list_direct_debit_mandates`, `update_direct_debit_status` |
+| `transfers/` | `perform_bank_account_lookup`, `fetch_bank_codes`, `transfer_to_bank`, `transfer_between_accounts`, `perform_wallet_transfer_from_parent`, `perform_wallet_transfer_from_sub_account` |
+| `accounts/` | `fetch_parent_account_balance`, `fetch_parent_account_details`, `fetch_sub_account_balance`, `fetch_sub_account_details` |
+
+---
+
+## API Response Standards
+
+All `developer_api` responses use a consistent envelope. Never invent new shapes.
+
+**Success (single object):**
+```json
+{
+  "id": "sub_01J...",
+  "object": "subscription",
+  "status": "active",
+  "customer": "cus_01J...",
+  "plan": "plan_01J...",
+  "current_period_start": "2025-06-01T00:00:00Z",
+  "current_period_end": "2025-07-01T00:00:00Z",
+  "created_at": "2025-06-01T09:00:00Z"
+}
+```
+
+**Error:**
+```json
+{
+  "error": {
+    "code": "subscription_not_cancelable",
+    "message": "Subscription cannot be canceled from current state: canceled.",
+    "param": null
+  }
+}
+```
+
+**List (paginated):**
+```json
+{
+  "object": "list",
+  "data": [...],
+  "has_more": true,
+  "next_cursor": "cur_01J..."
+}
+```
+
+Rules:
+- Cursor-based pagination, not page/offset.
+- All amounts in kobo as integers.
+- All timestamps as ISO 8601 UTC strings.
+- `object` field on every response identifies the resource type.
+- Avoid unnecessary nesting. Flat > nested.
+
+---
+
+## Idempotency
+
+Every mutating endpoint accepts an `Idempotency-Key` header. The key is stored with the resulting resource. A repeated request with the same key returns the cached response without re-executing logic. Keys expire after 24 hours.
+
+Endpoints that require idempotency: subscription creation, invoice payment, payment retry, webhook delivery, checkout initiation.
+
+---
+
+## Dunning Schedule
+
+Default retry schedule after initial payment failure:
+
+| Attempt | Delay | Subscription state |
+|---|---|---|
+| 1 (failure) | immediate | `past_due` |
+| 2 | +3 days | `past_due` |
+| 3 | +5 days | `past_due` |
+| 4 | +7 days | `past_due` |
+| exhausted | — | `unpaid` |
+
+Each attempt creates a `DunningAttempt` record with `status=pending` before the charge is tried. The schedule is configurable per organization via organization settings.
+
+---
+
+## Webhook Events
+
+Every state transition and meaningful billing event emits a `WebhookEvent`. Think Stripe-level granularity.
+
+Full event list: `customer.created`, `plan.created`, `subscription.created`, `subscription.trialing`, `subscription.activated`, `subscription.past_due`, `subscription.unpaid`, `subscription.canceled`, `subscription.reactivated`, `subscription.trial_will_end`, `subscription.plan_changed`, `invoice.created`, `invoice.paid`, `invoice.payment_failed`, `invoice.voided`, `payment.succeeded`, `payment.failed`, `dunning.attempt_scheduled`, `dunning.attempt_failed`, `dunning.exhausted`.
+
+Signature header: `Nombapay-Signature: t=<unix>,v1=<hmac_sha256_hex>`.
+
+Payloads are signed with the organization's webhook secret. Store before dispatch. Retry with exponential backoff (max 5 attempts over 24 hours).
+
+---
+
+## Database & Indexing
+
+Always index: `organization`, `status`, `current_period_end`, `customer`, external reference IDs.
+
+```python
+class Meta:
+    indexes = [
+        models.Index(fields=["organization", "status"]),
+        models.Index(fields=["organization", "current_period_end"]),
+    ]
+```
+
+Never hard-delete financial records (`Invoice`, `Payment`, `AuditLog`). Use soft deletes (`deleted_at`) for `Customer` and `Plan`.
+
+`AuditLog` is immutable. No update or delete operations on it, ever.
+
+---
+
+## Pre-Commit Checklist
+
+Before writing any code, ask:
+
+- [ ] Is every queryset filtered by `organization`?
+- [ ] Is business logic in a service, not a viewset or serializer?
+- [ ] Is this billing workflow wrapped in `@transaction.atomic`?
+- [ ] Are monetary values in kobo as integers?
+- [ ] Is the state transition explicit and validated?
+- [ ] Does this operation write an `AuditLog` entry?
+- [ ] Does this operation emit a `WebhookEvent`?
+- [ ] Does this endpoint support an `Idempotency-Key`?
+- [ ] Is this Nomba call reading from `.docs/nomba-docs/` rather than assumed from memory?
+- [ ] Is the new endpoint in the correct app (`developer_api` or `developer_dashboard`)?
+- [ ] Would a payments engineer at Stripe respect this code?
+
+If the answer to any of these is "no", fix it before committing.
+
+---
+
+## What We Are Not Building
+
+Do not add scope that isn't listed below. If in doubt, don't build it.
+
+```
+✅ Managed subscriptions engine
+✅ On top of Nomba primitives
+✅ Multi-organization infrastructure
+✅ Strong state machine
+✅ Advanced dunning
+✅ Developer-grade APIs
+✅ Customer self-service portal
+✅ Webhooks for downstream systems
+
+❌ Generic payment processor
+❌ Accounting or ledger software
+❌ Analytics SaaS
+❌ Banking infrastructure
+❌ Usage-based billing (v2)
+❌ Tax calculation (v2)
+❌ Refund management (v2)
+❌ Multi-currency plans (v2)
+```

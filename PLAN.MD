@@ -12,20 +12,5 @@ Here's a sample format for an entry:
 
 ## Backend Handoff Status
 
-- [x] Lock in the Medibook backend structure from the PRD (Completed on 2026-06-21)
+- [x] Lock in the Nombapay backend structure from the PRD (Completed on 2026-06-21)
   - Added repo-level guidance in `AGENT.md` so future agents follow the `users` app pattern: `ViewSetHelperMixin`, action-based serializers/permissions, and router-first endpoint wiring.
-  - Captured the scope boundaries from the PRD so the backend stays focused on hospitals, bookings, invites, reminders, and appointment chat only.
-- [x] Implement the hospital domain layer (Completed on 2026-06-21)
-  - Added `Hospital`, `HospitalAdmin`, `Doctor`, and `DoctorInvitation` models with constraints and admin registration.
-  - Added serializers, permissions, services, routers, and invitation email delivery for doctor onboarding.
-- [x] Implement the booking domain layer (Completed on 2026-06-21)
-  - Added `AvailabilitySlot` and `Appointment` models with constraints to protect slot integrity.
-  - Added booking, cancel, reschedule, reminder payload, calendar export, serializers, viewsets, routers, and a Celery reminder task stub.
-- [x] Implement the chat domain layer (Completed on 2026-06-21)
-  - Added appointment-scoped `ChatThread` and `Message` models with serializers, permissions, services, admin registration, and routers.
-- [x] Wire the backend into Django (Completed on 2026-06-21)
-  - Registered `src.hospitals`, `src.bookings`, and `src.chats` in backend settings and exposed their routers in `backend/src/urls.py`.
-  - Generated and committed initial migrations for the new apps.
-- [x] Verify the backend build state (Completed on 2026-06-21)
-  - `uv run python manage.py check` passes cleanly.
-  - `manage.py test` could not complete in this environment because the shared Postgres test database already exists and Django cannot recreate it without manual cleanup.
