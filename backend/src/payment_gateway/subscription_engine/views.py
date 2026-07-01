@@ -1,3 +1,2 @@
-from django.shortcuts import render
+"""The subscription engine keeps business logic in services, not HTTP views."""
 
-# Create your views here.

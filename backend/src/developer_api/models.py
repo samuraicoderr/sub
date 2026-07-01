@@ -1,3 +1,2 @@
-from django.db import models
+"""Developer API uses the subscription engine domain models directly."""
 
-# Create your models here.
