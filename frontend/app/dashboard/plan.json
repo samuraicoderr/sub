@@ -1,0 +1,76 @@
+{
+  "updated": "2026-05-13",
+  "dataStrategy": {
+    "serverData": "Typed API service adapters with small client hooks. React Query is not installed, so hooks use focused useEffect state and can be migrated later without page rewrites.",
+    "fallback": "Use local operational demo data when MVP endpoints are unavailable, keeping screens usable during backend buildout.",
+    "mutations": "Create/mark-paid actions are represented in UI as production-ready forms/buttons; backend wiring should post to the contracts below."
+  },
+  "routes": [
+    {
+      "path": "/dashboard",
+      "endpoint": "GET /api/v1/dashboard/operations-summary/",
+      "shape": "OperationSummary"
+    },
+    {
+      "path": "/projects",
+      "endpoint": "GET /api/v1/projects/?search=&status=&page=",
+      "shape": "Paginated<Project>"
+    },
+    {
+      "path": "/projects/[id]",
+      "endpoint": "GET /api/v1/projects/:id/",
+      "shape": "ProjectDetail"
+    },
+    {
+      "path": "/chapters",
+      "endpoint": "GET /api/v1/chapters/?status=&assignee=&project=",
+      "shape": "Chapter[]"
+    },
+    {
+      "path": "/chapters/[id]",
+      "endpoint": "GET /api/v1/chapters/:id/",
+      "shape": "ChapterDetail"
+    },
+    {
+      "path": "/logs",
+      "endpoint": "GET /api/v1/logs/?project=&user=&from=&to=",
+      "shape": "DailyLog[]"
+    },
+    {
+      "path": "/logs/new",
+      "endpoint": "POST /api/v1/logs/",
+      "shape": "CreateDailyLogPayload"
+    },
+    {
+      "path": "/payments",
+      "endpoint": "GET /api/v1/payments/?status=&user=&period=",
+      "shape": "Payment[]"
+    },
+    {
+      "path": "/payments/[id]",
+      "endpoint": "GET /api/v1/payments/:id/",
+      "shape": "PaymentDetail"
+    },
+    {
+      "path": "/reports/productivity",
+      "endpoint": "GET /api/v1/reports/productivity/?period=",
+      "shape": "ProductivityReport"
+    },
+    {
+      "path": "/reports/financial",
+      "endpoint": "GET /api/v1/reports/financial/?period=",
+      "shape": "FinancialReport"
+    },
+    {
+      "path": "/team",
+      "endpoint": "GET /api/v1/team/",
+      "shape": "TeamMember[]"
+    },
+    {
+      "path": "/settings",
+      "endpoint": "PATCH /api/v1/organizations/:id/settings/",
+      "shape": "OrganizationSettings"
+    }
+  ]
+}
+
