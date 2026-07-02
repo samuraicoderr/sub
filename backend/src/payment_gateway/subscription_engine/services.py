@@ -3,7 +3,7 @@ from __future__ import annotations
 from calendar import monthrange
 from datetime import timedelta
 
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -144,6 +144,67 @@ class PlanService(BaseService):
         return self.deactivate(plan)
 
 
+class ProrationService(BaseService):
+    """Calculate proration amounts for mid-cycle plan changes."""
+
+    class Mode(models.TextChoices):
+        IMMEDIATE = "immediate", "Immediate"
+        NEXT_CYCLE = "next_cycle", "Next Cycle"
+        NONE = "none", "None"
+
+    def calculate(
+        self,
+        *,
+        subscription: Subscription,
+        new_plan: Plan,
+        change_date=None,
+    ) -> dict:
+        """
+        Return proration details per PRD section 8.1.
+
+        Formula:
+            days_remaining = (period_end - change_date).days
+            days_in_period = (period_end - period_start).days
+            credit = current_plan.amount * (days_remaining / days_in_period)
+            charge = new_plan.amount * (days_remaining / days_in_period)
+            proration_amount = charge - credit
+
+        Amounts are returned in kobo (smallest currency unit) as integers.
+        """
+        if change_date is None:
+            change_date = timezone.now()
+
+        period_start = subscription.current_period_start
+        period_end = subscription.current_period_end
+        days_in_period = (period_end - period_start).days
+        days_remaining = (period_end - change_date).days
+
+        if days_remaining < 0:
+            days_remaining = 0
+
+        if days_in_period <= 0:
+            return {
+                "proration_amount": 0,
+                "days_in_period": days_in_period,
+                "days_remaining": days_remaining,
+                "credit": 0,
+                "charge": 0,
+            }
+
+        ratio = days_remaining / days_in_period
+        credit = int(round(subscription.plan.amount * ratio))
+        charge = int(round(new_plan.amount * ratio))
+        proration_amount = charge - credit
+
+        return {
+            "proration_amount": proration_amount,
+            "days_in_period": days_in_period,
+            "days_remaining": days_remaining,
+            "credit": credit,
+            "charge": charge,
+        }
+
+
 class PaymentMethodService(BaseService):
     @transaction.atomic
     def attach(
@@ -271,14 +332,14 @@ class SubscriptionService(BaseService):
                             failure_code=str(result.get("code", "")),
                             failure_message=str(result.get("description", "")),
                         )
-                        subscription.status = Subscription.Status.PAST_DUE
-                        subscription.save(update_fields=["status"])
-                        DunningService(organization=self.organization, actor=self.actor).schedule(
-                            invoice=invoice,
-                            subscription=subscription,
-                            attempt_number=1,
+                        # Initial payment attempts leave the subscription in
+                        # `incomplete` per the PRD state machine. The customer
+                        # can complete payment via the invoice pay endpoint
+                        # before the 23-hour expiry task runs.
+                        self._emit_webhooks(
+                            event_type="invoice.payment_failed",
+                            payload={"subscription_id": str(subscription.id), "invoice_id": str(invoice.id)},
                         )
-                        self._emit_webhooks(event_type="subscription.past_due", payload={"subscription_id": str(subscription.id), "invoice_id": str(invoice.id)})
         return subscription
 
     @transaction.atomic
@@ -307,20 +368,107 @@ class SubscriptionService(BaseService):
         self._emit_webhooks(event_type="subscription.reactivated", payload={"subscription_id": str(subscription.id)})
         return subscription
 
+    def _attempt_charge_for_invoice(self, invoice: Invoice, subscription: Subscription):
+        """Best-effort synchronous charge for a newly created invoice."""
+        payment_method = subscription.payment_method
+        if not payment_method or payment_method.type != PaymentMethod.MethodType.MANDATE:
+            return None
+
+        mandate_id = payment_method.metadata.get("mandate_id")
+        if not mandate_id:
+            return None
+
+        payment_service = PaymentService(organization=self.organization, actor=self.actor)
+        payment = payment_service.create(
+            invoice=invoice,
+            payment_method=payment_method,
+            amount=invoice.amount_due,
+        )
+        result = payment_service.debit_mandate(payment=payment, mandate_id=mandate_id)
+        if str(result.get("code")) == "00":
+            payment_service.succeed(payment, nomba_reference=result.get("data", {}).get("mandateId", ""))
+            InvoiceService(organization=self.organization, actor=self.actor).mark_paid(invoice)
+            return payment
+        else:
+            payment_service.fail(
+                payment,
+                failure_code=str(result.get("code", "")),
+                failure_message=str(result.get("description", "")),
+            )
+            return payment
+
     @transaction.atomic
-    def change_plan(self, subscription: Subscription, *, plan: Plan, proration_amount: int = 0):
+    def change_plan(
+        self,
+        subscription: Subscription,
+        *,
+        plan: Plan,
+        proration_mode: str = ProrationService.Mode.IMMEDIATE,
+        proration_amount: int | None = None,
+    ):
+        if subscription.status not in {
+            Subscription.Status.ACTIVE,
+            Subscription.Status.TRIALING,
+            Subscription.Status.PAST_DUE,
+            Subscription.Status.UNPAID,
+        }:
+            raise ValidationError(
+                f"Subscription cannot change plan from current state: {subscription.status}."
+            )
+
         if plan.organization_id != self.organization.id:
             raise ValidationError("Plan must belong to this organization.")
+
+        proration_service = ProrationService(organization=self.organization, actor=self.actor)
+        proration = proration_service.calculate(subscription=subscription, new_plan=plan)
+        calculated_amount = proration["proration_amount"]
+        applied_proration_amount = calculated_amount if proration_amount is None else proration_amount
+
         old_plan = subscription.plan
         subscription.plan = plan
         subscription.current_period_end = _period_end(subscription.current_period_start, plan)
-        subscription.save(update_fields=["plan", "current_period_end"])
+
+        if proration_mode == ProrationService.Mode.IMMEDIATE and applied_proration_amount != 0:
+            if applied_proration_amount > 0:
+                invoice = InvoiceService(organization=self.organization, actor=self.actor).create(
+                    subscription=subscription,
+                    amount_due=applied_proration_amount,
+                    due_date=timezone.now(),
+                    period_start=subscription.current_period_start,
+                    period_end=subscription.current_period_end,
+                    proration_amount=applied_proration_amount,
+                )
+                self._attempt_charge_for_invoice(invoice, subscription)
+            else:
+                subscription.metadata.setdefault("proration_credit", 0)
+                subscription.metadata["proration_credit"] += abs(applied_proration_amount)
+
+        elif proration_mode == ProrationService.Mode.NEXT_CYCLE:
+            subscription.metadata.setdefault("pending_proration", 0)
+            subscription.metadata["pending_proration"] += applied_proration_amount
+
+        subscription.save(update_fields=["plan", "current_period_end", "metadata"])
         self._audit(
             event_type="subscription.plan_changed",
             entity=subscription,
-            payload={"from_plan": str(old_plan.id), "to_plan": str(plan.id), "proration_amount": proration_amount},
+            payload={
+                "from_plan": str(old_plan.id),
+                "to_plan": str(plan.id),
+                "proration_amount": applied_proration_amount,
+                "proration_mode": proration_mode,
+                **proration,
+            },
         )
-        self._emit_webhooks(event_type="subscription.plan_changed", payload={"subscription_id": str(subscription.id), "from_plan": str(old_plan.id), "to_plan": str(plan.id), "proration_amount": proration_amount})
+        self._emit_webhooks(
+            event_type="subscription.plan_changed",
+            payload={
+                "subscription_id": str(subscription.id),
+                "from_plan": str(old_plan.id),
+                "to_plan": str(plan.id),
+                "proration_amount": applied_proration_amount,
+                "proration_mode": proration_mode,
+            },
+        )
         return subscription
 
     @transaction.atomic

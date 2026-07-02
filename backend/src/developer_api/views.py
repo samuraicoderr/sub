@@ -176,7 +176,12 @@ class SubscriptionViewSet(OrgScopedModelViewSet):
         subscription = self.get_object()
         plan = Plan.objects.get(pk=request.data["plan"], organization=request.organization)
         service = self.get_service()
-        subscription = service.change_plan(subscription, plan=plan, proration_amount=int(request.data.get("proration_amount", 0)))
+        subscription = service.change_plan(
+            subscription,
+            plan=plan,
+            proration_mode=request.data.get("proration_mode", "immediate"),
+            proration_amount=int(request.data["proration_amount"]) if "proration_amount" in request.data else None,
+        )
         return Response(self.get_serializer(subscription).data)
 
     def destroy(self, request, *args, **kwargs):

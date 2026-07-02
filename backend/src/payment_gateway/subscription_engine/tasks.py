@@ -184,7 +184,7 @@ def renew_subscriptions(self):
 
     now = timezone.now()
     due_subscriptions = Subscription.objects.filter(
-        status=Subscription.Status.ACTIVE,
+        status__in=(Subscription.Status.ACTIVE, Subscription.Status.TRIALING),
         current_period_end__lte=now,
         cancel_at_period_end=False,
     ).select_related("plan", "customer", "payment_method", "organization")
@@ -236,9 +236,17 @@ def renew_subscriptions(self):
                     invoice_service.mark_paid(invoice)
                     subscription.current_period_start = new_period_start
                     subscription.current_period_end = new_period_end
+                    was_trialing = subscription.status == Subscription.Status.TRIALING
+                    subscription.status = Subscription.Status.ACTIVE
                     subscription.save(
-                        update_fields=["current_period_start", "current_period_end"]
+                        update_fields=["current_period_start", "current_period_end", "status"]
                     )
+                    if was_trialing:
+                        _queue_webhook_event(
+                            organization,
+                            "subscription.activated",
+                            {"subscription_id": str(subscription.id), "invoice_id": str(invoice.id)},
+                        )
                     succeeded += 1
                 else:
                     payment_service.fail(

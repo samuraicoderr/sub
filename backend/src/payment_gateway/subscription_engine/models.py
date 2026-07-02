@@ -141,6 +141,16 @@ class Subscription(OrganizationScopedModel, TimestampedModel):
         INCOMPLETE = "incomplete", "Incomplete"
         INCOMPLETE_EXPIRED = "incomplete_expired", "Incomplete Expired"
 
+    ALLOWED_TRANSITIONS = {
+        Status.TRIALING: {Status.ACTIVE, Status.CANCELED, Status.PAST_DUE},
+        Status.INCOMPLETE: {Status.ACTIVE, Status.INCOMPLETE_EXPIRED, Status.CANCELED},
+        Status.ACTIVE: {Status.PAST_DUE, Status.CANCELED},
+        Status.PAST_DUE: {Status.ACTIVE, Status.UNPAID, Status.CANCELED},
+        Status.UNPAID: {Status.ACTIVE, Status.CANCELED},
+        Status.CANCELED: set(),
+        Status.INCOMPLETE_EXPIRED: set(),
+    }
+
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="subscriptions")
     plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="subscriptions")
@@ -171,6 +181,20 @@ class Subscription(OrganizationScopedModel, TimestampedModel):
 
     def __str__(self) -> str:
         return f"{self.customer_id}:{self.plan_id}:{self.status}"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            try:
+                old_status = Subscription.objects.values_list("status", flat=True).get(pk=self.pk)
+            except Subscription.DoesNotExist:
+                old_status = None
+            if old_status and old_status != self.status:
+                allowed = self.ALLOWED_TRANSITIONS.get(old_status, set())
+                if self.status not in allowed:
+                    raise ValidationError(
+                        f"Illegal subscription status transition: {old_status} -> {self.status}."
+                    )
+        return super().save(*args, **kwargs)
 
 
 class Invoice(OrganizationScopedModel, TimestampedModel):
