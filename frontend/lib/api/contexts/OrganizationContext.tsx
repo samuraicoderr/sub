@@ -35,7 +35,7 @@ type OrganizationContextValue = {
   canManageSettings: boolean;
   canManagePayments: boolean;
   setActiveOrganization: (organizationId: string) => Promise<void>;
-  hasPermission: (permission: string) => boolean;
+  hasPermission: () => boolean;
   loadOrganizations: () => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -57,20 +57,18 @@ function storeOrganizationId(organizationId: string | null) {
 }
 
 function pickInitialOrganizationId(
-  memberships: OrganizationMembership[],
-  serverOrganizationId: string | null
+  memberships: OrganizationMembership[]
 ) {
-  const validIds = new Set(memberships.map((membership) => membership.organization.id));
-  const storedOrganizationId = readStoredOrganizationId();
-
-  if (serverOrganizationId && validIds.has(serverOrganizationId)) return serverOrganizationId;
-  if (storedOrganizationId && validIds.has(storedOrganizationId)) return storedOrganizationId;
-  return memberships[0]?.organization.id ?? null;
+  const validIds = new Set(memberships.map((m) => m.organization));
+  const stored = readStoredOrganizationId();
+  if (stored && validIds.has(stored)) return stored;
+  return memberships[0]?.organization ?? null;
 }
 
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   const [memberships, setMemberships] = useState<OrganizationMembership[]>([]);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [activeOrganizationId, setActiveOrganizationId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +76,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const loadOrganizations = useCallback(async () => {
     if (!isAuthenticated) {
       setMemberships([]);
+      setOrganizations([]);
       setActiveOrganizationId(null);
       storeOrganizationId(null);
       return;
@@ -87,13 +86,15 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
     setError(null);
 
     try {
-      const response = await organizationService.memberships();
-      const nextActiveId = pickInitialOrganizationId(
-        response.memberships,
-        response.active_organization_id
-      );
+      const [orgList, membershipList] = await Promise.all([
+        organizationService.list(),
+        organizationService.memberships(),
+      ]);
 
-      setMemberships(response.memberships);
+      const nextActiveId = pickInitialOrganizationId(membershipList);
+
+      setOrganizations(orgList);
+      setMemberships(membershipList);
       setActiveOrganizationId(nextActiveId);
       storeOrganizationId(nextActiveId);
     } catch (loadError) {
@@ -127,62 +128,52 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
 
   const setActiveOrganization = useCallback(
     async (organizationId: string) => {
-      const membership = memberships.find(
-        (item) => item.organization.id === organizationId
-      );
-      if (!membership) {
+      const hasAccess = memberships.some((m) => m.organization === organizationId);
+      if (!hasAccess) {
         throw new Error("You do not have access to that workspace.");
       }
 
-      const previousOrganizationId = activeOrganizationId;
       setActiveOrganizationId(organizationId);
       storeOrganizationId(organizationId);
       setError(null);
 
-      try {
-        await organizationService.setActiveOrganization(organizationId);
-        if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
-          const channel = new BroadcastChannel(CHANNEL_NAME);
-          channel.postMessage({ type: "ORG_SWITCH", organizationId });
-          channel.close();
-        }
-      } catch (switchError) {
-        setActiveOrganizationId(previousOrganizationId);
-        storeOrganizationId(previousOrganizationId);
-        const message =
-          switchError instanceof Error ? switchError.message : "Could not switch workspace.";
-        setError(message);
-        throw new Error(message);
+      if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
+        const channel = new BroadcastChannel(CHANNEL_NAME);
+        channel.postMessage({ type: "ORG_SWITCH", organizationId });
+        channel.close();
       }
     },
-    [activeOrganizationId, memberships]
+    [memberships]
+  );
+
+  const activeOrganization = useMemo(
+    () => organizations.find((org) => org.id === activeOrganizationId) ?? null,
+    [activeOrganizationId, organizations]
   );
 
   const activeMembership = useMemo(
-    () =>
-      memberships.find((membership) => membership.organization.id === activeOrganizationId) ??
-      null,
+    () => memberships.find((m) => m.organization === activeOrganizationId) ?? null,
     [activeOrganizationId, memberships]
   );
 
   const hasPermission = useCallback(
-    (permission: string) => {
+    () => {
       if (!activeMembership) return false;
-      if (activeMembership.role.role_type === "owner") return true;
-      return Boolean(activeMembership.role.permissions?.[permission]);
+      const role = activeMembership.role;
+      return role === "owner" || role === "admin";
     },
     [activeMembership]
   );
 
-  const roleType = activeMembership?.role.role_type ?? null;
+  const roleType = activeMembership?.role ?? null;
   const isOwner = roleType === "owner";
   const isAdmin = roleType === "admin" || isOwner;
 
   const value = useMemo<OrganizationContextValue>(
     () => ({
-      organizations: memberships.map((membership) => membership.organization),
+      organizations,
       memberships,
-      activeOrganization: activeMembership?.organization ?? null,
+      activeOrganization,
       activeMembership,
       activeOrganizationId,
       roleType,
@@ -190,16 +181,16 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       error,
       isOwner,
       isAdmin,
-      canManageMembers: isAdmin || hasPermission("manage_members"),
-      canManageSettings: isAdmin || hasPermission("manage_settings"),
-      canManagePayments:
-        isAdmin || hasPermission("manage_payments") || hasPermission("payments.manage"),
+      canManageMembers: isAdmin,
+      canManageSettings: isAdmin,
+      canManagePayments: isAdmin,
       setActiveOrganization,
       hasPermission,
       loadOrganizations,
       refresh: loadOrganizations,
     }),
     [
+      activeOrganization,
       activeMembership,
       activeOrganizationId,
       authLoading,
@@ -210,6 +201,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       isOwner,
       loadOrganizations,
       memberships,
+      organizations,
       roleType,
       setActiveOrganization,
     ]
@@ -226,7 +218,6 @@ export function useOrganization() {
   return context;
 }
 
-// Convenience permission hooks
 export function useIsOwner() {
   const { isOwner } = useOrganization();
   return isOwner;
@@ -238,16 +229,16 @@ export function useIsAdmin() {
 }
 
 export function useCanManageRoles() {
-  const { isAdmin, hasPermission } = useOrganization();
-  return isAdmin || hasPermission("manage_roles");
+  const { isAdmin } = useOrganization();
+  return isAdmin;
 }
 
 export function useCanManageInvitations() {
-  const { isAdmin, hasPermission } = useOrganization();
-  return isAdmin || hasPermission("manage_invitations");
+  const { isAdmin } = useOrganization();
+  return isAdmin;
 }
 
 export function useCanViewAuditLogs() {
-  const { isAdmin, hasPermission } = useOrganization();
-  return isAdmin || hasPermission("view_audit_logs");
+  const { isAdmin } = useOrganization();
+  return isAdmin;
 }

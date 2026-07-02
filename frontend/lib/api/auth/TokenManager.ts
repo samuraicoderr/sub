@@ -203,8 +203,8 @@ export const useTokenStore = create<TokenState>()(
         accessExpiry: state.accessExpiry,
         refreshExpiry: state.refreshExpiry,
       }),
-    }
-  )
+    },
+  ),
 );
 
 /**
@@ -281,7 +281,7 @@ class TokenManager {
       }
 
       // Call your refresh endpoint
-      const response = await fetch(buildURL(BackendRoutes.refreshToken), {
+      const response = await fetch(buildURL(BackendRoutes.auth.refresh), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -341,7 +341,7 @@ class TokenManager {
     // Schedule refresh before token expires (with buffer)
     const refreshIn = Math.max(
       0,
-      expiresIn * 1000 - TOKEN_CONFIG.REFRESH_BUFFER_MS
+      expiresIn * 1000 - TOKEN_CONFIG.REFRESH_BUFFER_MS,
     );
 
     this.refreshTimer = setTimeout(() => {
@@ -353,8 +353,8 @@ class TokenManager {
 
     console.log(
       `[TokenManager] Token refresh scheduled in ${Math.floor(
-        refreshIn / 1000
-      )}s`
+        refreshIn / 1000,
+      )}s`,
     );
   }
 
@@ -411,7 +411,7 @@ class TokenManager {
         atob(base64)
           .split("")
           .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-          .join("")
+          .join(""),
       );
       return JSON.parse(jsonPayload);
     } catch (error) {
@@ -436,7 +436,9 @@ export const authUtils = {
   /**
    * Get authorization header for API requests
    */
-  async getAuthHeader(): Promise<{ Authorization: string } | Record<string, never>> {
+  async getAuthHeader(): Promise<
+    { Authorization: string } | Record<string, never>
+  > {
     const token = await tokenManager.getAccessToken();
     if (!token) return {};
     return { Authorization: `Bearer ${token}` };
