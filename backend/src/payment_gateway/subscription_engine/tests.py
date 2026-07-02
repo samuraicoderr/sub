@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.utils import timezone
 
@@ -152,10 +153,13 @@ class ExecuteDunningTaskTests(SubscriptionEngineBaseTestCase):
             plan=self.plan,
         )
         subscription.payment_method = self.payment_method
-        subscription.status = Subscription.Status.PAST_DUE
         subscription.current_period_start = timezone.now() - timedelta(days=30)
         subscription.current_period_end = timezone.now()
+        # Transition through allowed states: incomplete -> active -> past_due.
+        subscription.status = Subscription.Status.ACTIVE
         subscription.save(update_fields=["payment_method", "status", "current_period_start", "current_period_end"])
+        subscription.status = Subscription.Status.PAST_DUE
+        subscription.save(update_fields=["status"])
 
         invoice = Invoice.objects.create(
             organization=self.organization,
@@ -355,3 +359,164 @@ class ExpireIncompleteSubscriptionsTaskTests(SubscriptionEngineBaseTestCase):
         self.assertEqual(result["expired"], 1)
         subscription.refresh_from_db()
         self.assertEqual(subscription.status, Subscription.Status.INCOMPLETE_EXPIRED)
+
+
+class ProrationServiceTests(SubscriptionEngineBaseTestCase):
+    def test_upgrade_proration_amount_is_positive(self):
+        subscription = self._create_active_subscription(days_until_due=15)
+        expensive_plan = PlanService(organization=self.organization).create(
+            name="Enterprise Monthly",
+            amount=20000,
+            interval=Plan.Interval.MONTHLY,
+            interval_count=1,
+        )
+        from src.payment_gateway.subscription_engine.services import ProrationService
+
+        proration = ProrationService(organization=self.organization).calculate(
+            subscription=subscription,
+            new_plan=expensive_plan,
+        )
+
+        self.assertGreater(proration["proration_amount"], 0)
+        self.assertEqual(proration["proration_amount"], proration["charge"] - proration["credit"])
+
+    def test_downgrade_proration_amount_is_negative(self):
+        subscription = self._create_active_subscription(days_until_due=15)
+        cheap_plan = PlanService(organization=self.organization).create(
+            name="Basic Monthly",
+            amount=5000,
+            interval=Plan.Interval.MONTHLY,
+            interval_count=1,
+        )
+        from src.payment_gateway.subscription_engine.services import ProrationService
+
+        proration = ProrationService(organization=self.organization).calculate(
+            subscription=subscription,
+            new_plan=cheap_plan,
+        )
+
+        self.assertLess(proration["proration_amount"], 0)
+
+
+class ChangePlanTests(SubscriptionEngineBaseTestCase):
+    @patch("src.payment_gateway.subscription_engine.services.PaymentService.debit_mandate")
+    def test_immediate_upgrade_creates_proration_invoice(self, mock_debit):
+        mock_debit.return_value = {"code": "00", "description": "Success", "data": {"mandateId": "MANDATE-123"}}
+        subscription = self._create_active_subscription(days_until_due=15)
+        expensive_plan = PlanService(organization=self.organization).create(
+            name="Enterprise Monthly",
+            amount=20000,
+            interval=Plan.Interval.MONTHLY,
+            interval_count=1,
+        )
+
+        updated = SubscriptionService(organization=self.organization).change_plan(
+            subscription,
+            plan=expensive_plan,
+            proration_mode="immediate",
+        )
+
+        self.assertEqual(updated.plan_id, expensive_plan.pk)
+        self.assertTrue(
+            Invoice.objects.filter(
+                subscription=updated,
+                proration_amount__gt=0,
+            ).exists()
+        )
+
+    def test_next_cycle_mode_stores_pending_proration(self):
+        subscription = self._create_active_subscription(days_until_due=15)
+        expensive_plan = PlanService(organization=self.organization).create(
+            name="Enterprise Monthly",
+            amount=20000,
+            interval=Plan.Interval.MONTHLY,
+            interval_count=1,
+        )
+
+        updated = SubscriptionService(organization=self.organization).change_plan(
+            subscription,
+            plan=expensive_plan,
+            proration_mode="next_cycle",
+        )
+
+        self.assertEqual(updated.plan_id, expensive_plan.pk)
+        self.assertIn("pending_proration", updated.metadata)
+        self.assertGreater(updated.metadata["pending_proration"], 0)
+        self.assertFalse(
+            Invoice.objects.filter(
+                subscription=updated,
+                proration_amount__gt=0,
+            ).exists()
+        )
+
+    def test_none_mode_has_no_proration(self):
+        subscription = self._create_active_subscription(days_until_due=15)
+        expensive_plan = PlanService(organization=self.organization).create(
+            name="Enterprise Monthly",
+            amount=20000,
+            interval=Plan.Interval.MONTHLY,
+            interval_count=1,
+        )
+
+        updated = SubscriptionService(organization=self.organization).change_plan(
+            subscription,
+            plan=expensive_plan,
+            proration_mode="none",
+        )
+
+        self.assertEqual(updated.plan_id, expensive_plan.pk)
+        self.assertFalse(
+            Invoice.objects.filter(
+                subscription=updated,
+                proration_amount__gt=0,
+            ).exists()
+        )
+
+
+class SubscriptionStateMachineTests(SubscriptionEngineBaseTestCase):
+    def test_allowed_transitions_succeed(self):
+        subscription = SubscriptionService(organization=self.organization).create(
+            customer=self.customer,
+            plan=self.plan,
+        )
+        # incomplete -> active
+        subscription.status = Subscription.Status.ACTIVE
+        subscription.save(update_fields=["status"])
+        # active -> past_due
+        subscription.status = Subscription.Status.PAST_DUE
+        subscription.save(update_fields=["status"])
+        # past_due -> unpaid
+        subscription.status = Subscription.Status.UNPAID
+        subscription.save(update_fields=["status"])
+        # unpaid -> active
+        subscription.status = Subscription.Status.ACTIVE
+        subscription.save(update_fields=["status"])
+        # active -> canceled
+        subscription.status = Subscription.Status.CANCELED
+        subscription.save(update_fields=["status"])
+
+    def test_disallowed_transition_raises_validation_error(self):
+        subscription = SubscriptionService(organization=self.organization).create(
+            customer=self.customer,
+            plan=self.plan,
+        )
+        subscription.status = Subscription.Status.ACTIVE
+        subscription.save(update_fields=["status"])
+
+        subscription.status = Subscription.Status.INCOMPLETE_EXPIRED
+        with self.assertRaises(ValidationError):
+            subscription.save(update_fields=["status"])
+
+    def test_canceled_subscription_cannot_reactivate_via_model(self):
+        subscription = SubscriptionService(organization=self.organization).create(
+            customer=self.customer,
+            plan=self.plan,
+        )
+        subscription.status = Subscription.Status.ACTIVE
+        subscription.save(update_fields=["status"])
+        subscription.status = Subscription.Status.CANCELED
+        subscription.save(update_fields=["status"])
+
+        subscription.status = Subscription.Status.ACTIVE
+        with self.assertRaises(ValidationError):
+            subscription.save(update_fields=["status"])
