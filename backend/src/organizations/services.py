@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import re
 
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django.contrib.auth import get_user_model
 
 from src.organizations.models import (
     Organization,
@@ -14,6 +16,8 @@ from src.organizations.models import (
     OrganizationMembership,
     resolve_invitation,
 )
+
+User = get_user_model()
 
 
 def _role_rank(role: str) -> int:
@@ -31,9 +35,10 @@ def _highest_role(*roles: str | None) -> str | None:
 
 
 class OrganizationService:
-    def __init__(self, *, organization: Organization | None = None, actor=None):
+    def __init__(self, *, organization: Organization | None = None, actor=None, user=None):
         self.organization = organization
         self.actor = actor
+        self.user = user
 
     def _actor_membership(self, organization: Organization) -> OrganizationMembership | None:
         if not getattr(self.actor, "is_authenticated", False):
@@ -49,6 +54,17 @@ class OrganizationService:
             OrganizationMembership.Role.ADMIN,
         }:
             raise ValidationError({"detail": "You do not have permission to manage this organization."})
+
+    @staticmethod
+    def _generate_slug(name: str) -> str:
+        """Generate a URL-friendly slug from an organization name."""
+        # Convert to lowercase and replace spaces with hyphens
+        slug = re.sub(r'[^a-zA-Z0-9\s-]', '', name).strip().lower()
+        slug = re.sub(r'[-\s]+', '-', slug)
+        # Ensure it's not empty
+        if not slug:
+            slug = "org"
+        return slug
 
     @transaction.atomic
     def create(
@@ -81,6 +97,83 @@ class OrganizationService:
                 defaults={"role": OrganizationMembership.Role.OWNER},
             )
         return organization
+
+    @transaction.atomic
+    def create_organization(self, *, name: str) -> Organization:
+        """
+        Create an organization during onboarding with auto-generated slug.
+        Used for onboarding flow where user is provided via self.user instead of self.actor.
+        """
+        slug = self._generate_slug(name)
+        # Ensure slug is unique
+        base_slug = slug
+        counter = 1
+        while Organization.objects.filter(slug=slug).exists():
+            slug = f"{base_slug}-{counter}"
+            counter += 1
+
+        organization = Organization(
+            name=name,
+            slug=slug,
+            allowed_ips=[],
+            settings={},
+            nomba_account_id=None,
+            nomba_client_id="",
+            nomba_client_secret="",
+        )
+        organization.save()
+
+        if self.user:
+            OrganizationMembership.objects.get_or_create(
+                organization=organization,
+                user=self.user,
+                defaults={"role": OrganizationMembership.Role.OWNER},
+            )
+        return organization
+
+    def get_invites_for_user(self):
+        """Get pending organization invitations for the user."""
+        if not self.user:
+            return OrganizationInvitation.objects.none()
+        return OrganizationInvitation.objects.filter(
+            invitee_email__iexact=self.user.email,
+            status=OrganizationInvitation.Status.PENDING,
+            expires_at__gt=timezone.now(),
+        ).select_related("organization", "invited_by")
+
+    def get_organization_invite(self, *, invite_id):
+        """Get a specific organization invitation by ID for the user."""
+        if not self.user:
+            return None
+        return OrganizationInvitation.objects.filter(
+            id=invite_id,
+            invitee_email__iexact=self.user.email,
+            status=OrganizationInvitation.Status.PENDING,
+            expires_at__gt=timezone.now(),
+        ).select_related("organization", "invited_by").first()
+
+    @transaction.atomic
+    def accept_invitation(self, invitation: OrganizationInvitation) -> None:
+        """Accept an organization invitation during onboarding."""
+        if invitation.status != OrganizationInvitation.Status.PENDING:
+            raise ValidationError({"detail": "Invitation is not pending."})
+        if invitation.expires_at <= timezone.now():
+            invitation.mark_expired()
+            raise ValidationError({"detail": "Invitation has expired."})
+
+        membership, _created = OrganizationMembership.objects.get_or_create(
+            organization=invitation.organization,
+            user=self.user,
+            defaults={"role": invitation.role},
+        )
+        invitation.mark_accepted(user=self.user)
+
+    @transaction.atomic
+    def decline_invitation(self, invitation: OrganizationInvitation) -> None:
+        """Decline an organization invitation during onboarding."""
+        if invitation.status != OrganizationInvitation.Status.PENDING:
+            raise ValidationError({"detail": "Invitation is not pending."})
+        invitation.revoke()
 
     @transaction.atomic
     def update(self, organization: Organization, **fields) -> Organization:

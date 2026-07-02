@@ -6,6 +6,7 @@ import { Menu } from "lucide-react";
 import UserDropdown from "../fragments/UserDropdown";
 import { useRequiredAuth } from "@/lib/api/auth/authContext";
 import { FrontendRoutes } from "@/lib/api/FrontendRoutes";
+import appConfig from "@/lib/appconfig";
 
 interface TopHeaderProps {
   onMenuToggle: () => void;
@@ -15,21 +16,16 @@ interface TopHeaderProps {
 }
 
 const pageTitles: Record<string, string> = {
-  [FrontendRoutes.dashboardRoutes.overview]: "Overview",
-  [FrontendRoutes.dashboardRoutes.assessments]: "Assessments",
-  [FrontendRoutes.dashboardRoutes.startAssessment]: "Start assessment",
-  [FrontendRoutes.dashboardRoutes.assessmentResults]: "Assessment results",
-  [FrontendRoutes.dashboardRoutes.moodTracker]: "Mood tracker",
-  [FrontendRoutes.dashboardRoutes.chat]: "Chat companion",
-  [FrontendRoutes.dashboardRoutes.assessmentHistory]: "Assessment history",
-  [FrontendRoutes.dashboardRoutes.insights]: "Insights",
+  // [FrontendRoutes.dashboardRoutes.overview]: "Overview",
+  // [FrontendRoutes.dashboardRoutes.chat]: "Chat companion",
+  // [FrontendRoutes.dashboardRoutes.insights]: "Insights",
 };
 
 export default function TopHeader({ onMenuToggle }: TopHeaderProps) {
   const pathname = usePathname();
   const { user, logout } = useRequiredAuth();
 
-  const title = pathname.startsWith("/dashboard/chats/") ? "Chat companion" : pageTitles[pathname] || "Layo Studio";
+  const title = pathname.startsWith("/dashboard/chats/") ? "Chat companion" : pageTitles[pathname] || appConfig.appName;
   const userName =
     user?.username ||
     `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim() ||

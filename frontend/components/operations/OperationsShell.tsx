@@ -20,6 +20,7 @@ import {
 import { ProtectedRoute } from "@/lib/api/auth/authContext";
 import { FrontendRoutes } from "@/lib/api/FrontendRoutes";
 import Sidebar from "@/components/app/layout/Sidebar";
+import appConfig from "@/lib/appconfig";
 
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -130,8 +131,11 @@ export default function OperationsShell({
   return (
     <ProtectedRoute
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#f9fafb] text-sm text-[#6b6b6b]">
-          Loading workspace...
+        <div className="flex min-h-screen min-h-screen items-center justify-center bg-[#f9fafb] text-sm text-[#6b6b6b]">
+          {/* make the loader image animate fade and unfade  */}
+          <div className="flex animate-pulse items-center gap-2 px-4 py-2">
+            <img src={appConfig.logos.hue} className="m-auto h-12 w-12 " />
+          </div>
         </div>
       }
     >

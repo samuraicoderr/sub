@@ -98,6 +98,7 @@ class OnboardingStatus(models.TextChoices):
     NEEDS_PHONE_VERIFICATION = "needs_phone_verification", "Needs Phone Verification"
     NEEDS_PROFILE_USERNAME = "needs_profile_username", "Needs Profile Username"
     NEEDS_PROFILE_PICTURE = "needs_profile_picture", "Needs Profile Picture"
+    NEEDS_ORGANIZATION = "needs_organization", "Needs Organization"
     COMPLETED = "completed", "Completed"
 
 
@@ -137,9 +138,10 @@ class OnboardingMixin:
     ONBOARDING_FLOW = [
         OnboardingStatus.NEEDS_BASIC_INFORMATION,
         # OnboardingStatus.NEEDS_PASSWORD,
-        # OnboardingStatus.NEEDS_EMAIL_VERIFICATION,
+        OnboardingStatus.NEEDS_EMAIL_VERIFICATION,
         # OnboardingStatus.NEEDS_PROFILE_USERNAME,
         # OnboardingStatus.NEEDS_PROFILE_PICTURE,
+        OnboardingStatus.NEEDS_ORGANIZATION,
         OnboardingStatus.COMPLETED,
     ]
 

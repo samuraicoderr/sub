@@ -10,29 +10,7 @@ export const FrontendRoutes = {
 
   dashboardRoutes: {
     main: '/dashboard',
-    overview: '/dashboard',
-    latestAssessment: '/dashboard/latest-assessment',
-    quickStats: '/dashboard/quick-stats',
-    trendSummaries: '/dashboard/trend-summaries',
-    assessments: '/dashboard/assessments',
-    startAssessment: '/dashboard/assessments/start',
-    assessmentResults: '/dashboard/assessments/results',
-    moodTracker: '/dashboard/mood-tracker',
-    chat: '/dashboard/chat',
-    chatThread: (id: string) => `/dashboard/chats/${id}`,
-    privateNotes: '/dashboard/journal/notes',
-    reflectionPrompts: '/dashboard/journal/prompts',
-    assessmentHistory: '/dashboard/assessment-history',
-    insights: '/dashboard/insights',
-    stressPatterns: '/dashboard/insights/stress-patterns',
-    assessmentAnalytics: '/dashboard/insights/analytics',
-    weeklySummaries: '/dashboard/insights/weekly',
-    monthlySummaries: '/dashboard/insights/monthly',
     notifications: '/dashboard/notifications',
-    reminders: '/dashboard/notifications/reminders',
-    streakUpdates: '/dashboard/notifications/streaks',
-    assessmentReminders: '/dashboard/notifications/assessment-reminders',
-    motivationalNotifications: '/dashboard/notifications/motivational',
     settings: '/dashboard/settings',
     profileSettings: '/dashboard/settings/profile',
     passwordSecurity: '/dashboard/settings/security',
@@ -70,7 +48,6 @@ export const FrontendRoutes = {
   },
 
   organization: '/dashboard/organization',
-  trash: '/dashboard/trash',
 } as const;
 
 export const Routes = FrontendRoutes;

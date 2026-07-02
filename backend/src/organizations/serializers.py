@@ -173,3 +173,21 @@ class OrganizationAPIKeyCreateSerializer(serializers.Serializer):
 
 class OrganizationAPIKeyUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
+
+
+class MinOrganizationSerializer(serializers.ModelSerializer):
+    """Minimal organization serializer for onboarding responses."""
+    class Meta:
+        model = Organization
+        fields = ("id", "name", "slug", "is_active")
+        read_only_fields = ("id", "name", "slug", "is_active")
+
+
+class MinOrganizationInvitationSerializer(serializers.ModelSerializer):
+    """Minimal invitation serializer for onboarding responses."""
+    organization = MinOrganizationSerializer(read_only=True)
+    
+    class Meta:
+        model = OrganizationInvitation
+        fields = ("id", "organization", "invitee_email", "role", "status", "expires_at", "created_at")
+        read_only_fields = ("id", "organization", "invitee_email", "role", "status", "expires_at", "created_at")
