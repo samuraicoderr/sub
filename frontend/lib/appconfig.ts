@@ -16,7 +16,7 @@ for (let i=0; i<8; i++) {
 
 const appConfig = {
   appName: 'Sub',
-  tagline: 'Ghostwring because why not.',
+  tagline: 'Subscription billing, made simple.',
 
   logos: {
     // I know green maps to purple, leave it like that.

@@ -8,9 +8,10 @@ import {
   Building2,
   ChevronDown,
   Check,
-  FileText,
   LogOut,
+  Users,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import appConfig from "@/lib/appconfig";
 import { useRequiredAuth } from "@/lib/api/auth/authContext";
@@ -22,7 +23,7 @@ import { SmartAvatar } from "@/components/ui/SmartAvatar";
 type NavItem = {
   label: string;
   href: string;
-  icon: any;
+  icon: LucideIcon;
   permission?: "payments" | "members" | "settings";
 };
 
@@ -192,12 +193,12 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen, navItems }: Sideb
       {/* Footer */}
       <div className="border-t border-[#e5e7eb] p-4">
         <Link
-          href="/logs/new"
+          href="/dashboard/customers/new"
           onClick={() => setSidebarOpen(false)}
           className="mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white"
         >
-          <FileText size={16} />
-          Log words
+          <Users size={16} />
+          Add customer
         </Link>
         <button
           onClick={async () => {

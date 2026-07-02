@@ -5,8 +5,8 @@ import "./globals.css";
 import { fontVariables } from "./fontstuff";
 
 export const metadata: Metadata = {
-  title: "Sub - Ghostwriting operations",
-  description: "Sub is a ghostwriting operations and management platform.",
+  title: "Sub - Subscription billing",
+  description: "Sub is a subscription billing and management platform.",
 };
 
 export default function RootLayout({

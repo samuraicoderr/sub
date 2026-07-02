@@ -1,13 +1,12 @@
 "use client";
 
 import React from "react";
-import OperationsShell from "@/components/operations/OperationsShell";
+import DashboardShell from "@/components/app/layout/DashboardShell";
 
 export default function DashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <OperationsShell>{children}</OperationsShell>;
+  return <DashboardShell>{children}</DashboardShell>;
 }
-
