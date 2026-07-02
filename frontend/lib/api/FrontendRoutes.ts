@@ -1,8 +1,7 @@
 /**
  * Frontend Route Definitions
- * Centralized route management for sub
+ * Centralized route management for Sub
  */
-
 
 export const FrontendRoutes = {
   home: '/',
@@ -10,19 +9,29 @@ export const FrontendRoutes = {
 
   dashboardRoutes: {
     main: '/dashboard',
+    overview: '/dashboard',
+    customers: '/dashboard/customers',
+    customerDetail: (id: string) => `/dashboard/customers/${id}`,
+    plans: '/dashboard/plans',
+    planDetail: (id: string) => `/dashboard/plans/${id}`,
+    subscriptions: '/dashboard/subscriptions',
+    subscriptionDetail: (id: string) => `/dashboard/subscriptions/${id}`,
+    invoices: '/dashboard/invoices',
+    invoiceDetail: (id: string) => `/dashboard/invoices/${id}`,
+    payments: '/dashboard/payments',
+    dunning: '/dashboard/dunning',
+    webhooks: '/dashboard/webhooks',
+    apiKeys: '/dashboard/api-keys',
     notifications: '/dashboard/notifications',
     settings: '/dashboard/settings',
     profileSettings: '/dashboard/settings/profile',
     passwordSecurity: '/dashboard/settings/security',
     notificationPreferences: '/dashboard/settings/notifications',
-    privacySettings: '/dashboard/settings/privacy',
     teams: '/dashboard/team',
     roles: '/dashboard/settings/roles',
     invitations: '/dashboard/settings/invitations',
     auditLogs: '/dashboard/settings/audit-logs',
-    themePreferences: '/dashboard/settings/theme',
     organization: '/dashboard/organization',
-    trash: '/dashboard/trash',
     profile: '/dashboard/profile',
   },
 
@@ -35,7 +44,7 @@ export const FrontendRoutes = {
     resetPassword: '/auth/reset-password',
     oauthCallback: (provider: string) => `/auth/oauth/callback/${provider}`,
     onboarding: {
-      root: '/auth/onboarding', 
+      root: '/auth/onboarding',
       basicInfo: '/auth/onboarding/basic-info',
       password: '/auth/onboarding/password',
       verifyEmail: '/auth/onboarding/verify-email',

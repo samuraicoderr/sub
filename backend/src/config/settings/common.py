@@ -165,7 +165,7 @@ MY_APPS = [
     "src.organizations",
     "src.payment_gateway.subscription_engine",
     "src.developer_api",
-    "src.developer_dashbaord",
+    "src.developer_dashboard",
 ]
 
 
