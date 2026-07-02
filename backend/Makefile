@@ -166,7 +166,17 @@ websocket:
 	@echo "Running Websocket Test..."
 	websocat ws://127.0.0.1:7000/api/v1/ws/
 
+worker:
+	@echo "Starting Celery worker (queue: subscriptions)..."
+	uv run celery -A src.config worker -l info -Q subscriptions
 
+beat:
+	@echo "Starting Celery beat scheduler..."
+	uv run celery -A src.config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+
+flower:
+	@echo "Starting Celery Flower monitor..."
+	uv run celery -A src.config flower -l info
 
 # ----------------------------------------------------------------------------------
 
@@ -204,6 +214,13 @@ randomkeys:
 
 randomkeys-prod:
 	uv run python scripts/generate_random_keys.py .env.prod DJANGO_SECRET_KEY JWT_SIGNING_KEY
+
+
+# ---------------------------------------------------------------------------------
+
+diffs:
+	mkdir -p ../.trash/diffs
+	uv run python scripts/git_diffs.py ../.trash/diffs
 
 # ----------------------------------------------------------------------------------
 # THESE ARE ALL LOADED FROM .ENV

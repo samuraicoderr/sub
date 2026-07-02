@@ -45,3 +45,29 @@ CELERY_ACCEPT_CONTENT = ["application/json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "UTC"
+CELERY_ENABLE_UTC = True
+
+# Default queue for all subscription-engine tasks.
+CELERY_TASK_DEFAULT_QUEUE = "subscriptions"
+CELERY_TASK_DEFAULT_ROUTING_KEY = "subscriptions"
+
+# Static beat schedule. django-celery-beat is installed and can override these
+# per-organization via the Django admin if needed.
+CELERY_BEAT_SCHEDULE = {
+    "renew-subscriptions": {
+        "task": "src.payment_gateway.subscription_engine.tasks.renew_subscriptions",
+        "schedule": 60 * 15,  # every 15 minutes
+    },
+    "execute-dunning": {
+        "task": "src.payment_gateway.subscription_engine.tasks.execute_dunning",
+        "schedule": 60 * 5,  # every 5 minutes
+    },
+    "dispatch-webhooks": {
+        "task": "src.payment_gateway.subscription_engine.tasks.dispatch_webhooks",
+        "schedule": 60,  # every minute
+    },
+    "expire-incomplete-subscriptions": {
+        "task": "src.payment_gateway.subscription_engine.tasks.expire_incomplete_subscriptions",
+        "schedule": 60 * 60,  # every hour
+    },
+}
