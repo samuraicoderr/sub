@@ -35,3 +35,5 @@ wiff+:
 	windsurf ./a.diff
 	rm ./a.diff
 
+diffs:
+	$(MAKE) -C ./backend diffs

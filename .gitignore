@@ -5,3 +5,4 @@ frontend-before/
 *.log
 bash.exe.stackdump
 .secrets/
+.trash/
