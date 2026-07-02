@@ -65,6 +65,7 @@ export default function Home() {
     });
 
     // Staggered reveal for broken loop cards
+    //
     gsap.from(".broken-loop-card", {
       y: 50,
       opacity: 0,
