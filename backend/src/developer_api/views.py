@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from rest_framework import mixins, serializers, status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.response import Response
 from rest_framework.exceptions import MethodNotAllowed
+from rest_framework.response import Response
 
 from src.developer_api.permissions import IsAPIKeyAuthenticated
 from src.developer_api.serializers import (
@@ -20,6 +20,7 @@ from src.developer_api.serializers import (
     WebhookEndpointSerializer,
     WebhookEventSerializer,
 )
+from src.lib.django.viewsets import ServiceBackedModelViewSet
 from src.payment_gateway.subscription_engine.models import (
     Coupon,
     Customer,
@@ -58,49 +59,13 @@ from src.payment_gateway.subscription_engine.services import (
 )
 
 
-class OrgScopedModelViewSet(viewsets.ModelViewSet):
+class OrgScopedModelViewSet(ServiceBackedModelViewSet):
+    """Public API surface: API-key auth, organization resolved from the key."""
+
     permission_classes = [IsAPIKeyAuthenticated]
-    service_class = None
 
     def get_queryset(self):
         raise NotImplementedError
-
-    def get_service(self):
-        if self.service_class is None:
-            return None
-        return self.service_class(organization=self.request.organization, actor=getattr(self.request, "user", None))
-
-    def get_serializer_context(self):
-        context = super().get_serializer_context()
-        context["organization"] = getattr(self.request, "organization", None)
-        return context
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        service = self.get_service()
-        instance = service.create(**serializer.validated_data)
-        output = self.get_serializer(instance)
-        return Response(output.data, status=status.HTTP_201_CREATED)
-
-    def update(self, request, *args, **kwargs):
-        partial = kwargs.pop("partial", False)
-        instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=partial)
-        serializer.is_valid(raise_exception=True)
-        service = self.get_service()
-        instance = service.update(instance, **serializer.validated_data)
-        output = self.get_serializer(instance)
-        return Response(output.data)
-
-    def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        service = self.get_service()
-        if service and hasattr(service, "delete"):
-            service.delete(instance)
-        else:
-            instance.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CustomerViewSet(OrgScopedModelViewSet):
@@ -114,27 +79,51 @@ class CustomerViewSet(OrgScopedModelViewSet):
     def payment_methods(self, request, *args, **kwargs):
         customer = self.get_object()
         if request.method.lower() == "get":
-            serializer = PaymentMethodSerializer(payment_methods_for_customer(request.organization, customer), many=True)
+            serializer = PaymentMethodSerializer(
+                payment_methods_for_customer(request.organization, customer), many=True
+            )
             return Response(serializer.data)
-        serializer = PaymentMethodSerializer(data={**request.data, "customer": str(customer.pk)})
+        serializer = PaymentMethodSerializer(
+            data={**request.data, "customer": str(customer.pk)}
+        )
         serializer.is_valid(raise_exception=True)
-        service = PaymentMethodService(organization=request.organization, actor=getattr(request, "user", None))
+        service = PaymentMethodService(
+            organization=request.organization, actor=getattr(request, "user", None)
+        )
         payment_method = service.attach(customer=customer, **serializer.validated_data)
-        return Response(PaymentMethodSerializer(payment_method).data, status=status.HTTP_201_CREATED)
+        return Response(
+            PaymentMethodSerializer(payment_method).data, status=status.HTTP_201_CREATED
+        )
 
-    @action(detail=True, methods=["delete"], url_path=r"payment-methods/(?P<payment_method_id>[^/.]+)")
+    @action(
+        detail=True,
+        methods=["delete"],
+        url_path=r"payment-methods/(?P<payment_method_id>[^/.]+)",
+    )
     def delete_payment_method(self, request, payment_method_id=None, **kwargs):
         customer = self.get_object()
-        payment_method = PaymentMethod.objects.get(pk=payment_method_id, customer=customer, organization=request.organization)
-        service = PaymentMethodService(organization=request.organization, actor=getattr(request, "user", None))
+        payment_method = PaymentMethod.objects.get(
+            pk=payment_method_id, customer=customer, organization=request.organization
+        )
+        service = PaymentMethodService(
+            organization=request.organization, actor=getattr(request, "user", None)
+        )
         service.detach(payment_method)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=True, methods=["post"], url_path=r"payment-methods/(?P<payment_method_id>[^/.]+)/set-default")
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path=r"payment-methods/(?P<payment_method_id>[^/.]+)/set-default",
+    )
     def set_default_payment_method(self, request, payment_method_id=None, **kwargs):
         customer = self.get_object()
-        payment_method = PaymentMethod.objects.get(pk=payment_method_id, customer=customer, organization=request.organization)
-        service = PaymentMethodService(organization=request.organization, actor=getattr(request, "user", None))
+        payment_method = PaymentMethod.objects.get(
+            pk=payment_method_id, customer=customer, organization=request.organization
+        )
+        service = PaymentMethodService(
+            organization=request.organization, actor=getattr(request, "user", None)
+        )
         payment_method = service.set_default(payment_method)
         return Response(PaymentMethodSerializer(payment_method).data)
 
@@ -158,7 +147,9 @@ class SubscriptionViewSet(OrgScopedModelViewSet):
     def cancel(self, request, *args, **kwargs):
         subscription = self.get_object()
         service = self.get_service()
-        subscription = service.cancel(subscription, at_period_end=bool(request.data.get("at_period_end", False)))
+        subscription = service.cancel(
+            subscription, at_period_end=bool(request.data.get("at_period_end", False))
+        )
         return Response(self.get_serializer(subscription).data)
 
     @action(detail=True, methods=["post"], url_path="reactivate")
@@ -166,7 +157,9 @@ class SubscriptionViewSet(OrgScopedModelViewSet):
         subscription = self.get_object()
         payment_method = None
         if request.data.get("payment_method"):
-            payment_method = PaymentMethod.objects.get(pk=request.data["payment_method"], organization=request.organization)
+            payment_method = PaymentMethod.objects.get(
+                pk=request.data["payment_method"], organization=request.organization
+            )
         service = self.get_service()
         subscription = service.reactivate(subscription, payment_method=payment_method)
         return Response(self.get_serializer(subscription).data)
@@ -174,13 +167,17 @@ class SubscriptionViewSet(OrgScopedModelViewSet):
     @action(detail=True, methods=["post"], url_path="change-plan")
     def change_plan(self, request, *args, **kwargs):
         subscription = self.get_object()
-        plan = Plan.objects.get(pk=request.data["plan"], organization=request.organization)
+        plan = Plan.objects.get(
+            pk=request.data["plan"], organization=request.organization
+        )
         service = self.get_service()
         subscription = service.change_plan(
             subscription,
             plan=plan,
             proration_mode=request.data.get("proration_mode", "immediate"),
-            proration_amount=int(request.data["proration_amount"]) if "proration_amount" in request.data else None,
+            proration_amount=int(request.data["proration_amount"])
+            if "proration_amount" in request.data
+            else None,
         )
         return Response(self.get_serializer(subscription).data)
 
@@ -202,23 +199,48 @@ class InvoiceViewSet(
     @action(detail=True, methods=["post"], url_path="void")
     def void(self, request, *args, **kwargs):
         invoice = self.get_object()
-        service = InvoiceService(organization=request.organization, actor=getattr(request, "user", None))
+        service = InvoiceService(
+            organization=request.organization, actor=getattr(request, "user", None)
+        )
         invoice = service.void(invoice)
         return Response(self.get_serializer(invoice).data)
 
     @action(detail=True, methods=["post"], url_path="pay")
     def pay(self, request, *args, **kwargs):
         invoice = self.get_object()
-        payment_method = PaymentMethod.objects.get(pk=request.data["payment_method"], organization=request.organization)
-        payment_service = PaymentService(organization=request.organization, actor=getattr(request, "user", None))
-        payment = payment_service.create(invoice=invoice, payment_method=payment_method, amount=invoice.amount_due, idempotency_key=request.headers.get("Idempotency-Key", ""))
-        if payment_method.type == PaymentMethod.MethodType.MANDATE and payment_method.metadata.get("mandate_id"):
-            result = payment_service.debit_mandate(payment=payment, mandate_id=payment_method.metadata["mandate_id"])
+        payment_method = PaymentMethod.objects.get(
+            pk=request.data["payment_method"], organization=request.organization
+        )
+        payment_service = PaymentService(
+            organization=request.organization, actor=getattr(request, "user", None)
+        )
+        payment = payment_service.create(
+            invoice=invoice,
+            payment_method=payment_method,
+            amount=invoice.amount_due,
+            idempotency_key=request.headers.get("Idempotency-Key", ""),
+        )
+        if (
+            payment_method.type == PaymentMethod.MethodType.MANDATE
+            and payment_method.metadata.get("mandate_id")
+        ):
+            result = payment_service.debit_mandate(
+                payment=payment, mandate_id=payment_method.metadata["mandate_id"]
+            )
             if str(result.get("code")) == "00":
-                payment_service.succeed(payment, nomba_reference=result.get("data", {}).get("mandateId", ""))
-                invoice = InvoiceService(organization=request.organization, actor=getattr(request, "user", None)).mark_paid(invoice)
+                payment_service.succeed(
+                    payment, nomba_reference=result.get("data", {}).get("mandateId", "")
+                )
+                invoice = InvoiceService(
+                    organization=request.organization,
+                    actor=getattr(request, "user", None),
+                ).mark_paid(invoice)
             else:
-                payment_service.fail(payment, failure_code=str(result.get("code", "")), failure_message=str(result.get("description", "")))
+                payment_service.fail(
+                    payment,
+                    failure_code=str(result.get("code", "")),
+                    failure_message=str(result.get("description", "")),
+                )
         return Response(
             {
                 "payment": PaymentSerializer(payment).data,
@@ -267,13 +289,19 @@ class WebhookEndpointViewSet(
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        service = WebhookDispatchService(organization=request.organization, actor=getattr(request, "user", None))
+        service = WebhookDispatchService(
+            organization=request.organization, actor=getattr(request, "user", None)
+        )
         endpoint = service.register_endpoint(**serializer.validated_data)
-        return Response(self.get_serializer(endpoint).data, status=status.HTTP_201_CREATED)
+        return Response(
+            self.get_serializer(endpoint).data, status=status.HTTP_201_CREATED
+        )
 
     def destroy(self, request, *args, **kwargs):
         endpoint = self.get_object()
-        service = WebhookDispatchService(organization=request.organization, actor=getattr(request, "user", None))
+        service = WebhookDispatchService(
+            organization=request.organization, actor=getattr(request, "user", None)
+        )
         service.remove_endpoint(endpoint)
         return Response(status=status.HTTP_204_NO_CONTENT)
 

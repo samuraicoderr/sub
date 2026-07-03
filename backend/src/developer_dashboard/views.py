@@ -1,26 +1,25 @@
 from __future__ import annotations
 
-from django.db.models import Count, Sum
-from rest_framework import mixins, serializers, status, viewsets
+from django.db.models import Sum
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
-from src.developer_api.serializers import (
+from src.developer_dashboard.serializers import (
     AuditLogSerializer,
     CouponSerializer,
     CustomerSerializer,
     DunningAttemptSerializer,
     EntitlementSerializer,
     InvoiceSerializer,
-    PaymentMethodSerializer,
     PaymentSerializer,
     PlanSerializer,
     SubscriptionSerializer,
     WebhookEndpointSerializer,
     WebhookEventSerializer,
 )
+from src.lib.django.viewsets import ServiceBackedModelViewSet
 from src.organizations.permissions import IsOrganizationMember
 from src.payment_gateway.subscription_engine.models import (
     Coupon,
@@ -35,65 +34,29 @@ from src.payment_gateway.subscription_engine.models import (
     WebhookEndpoint,
     WebhookEvent,
 )
+from src.payment_gateway.subscription_engine.selectors import (
+    customers_for_organization,
+    invoices_for_organization,
+    payments_for_organization,
+    plans_for_organization,
+    subscriptions_for_organization,
+    webhook_endpoints_for_organization,
+    webhook_events_for_organization,
+)
 from src.payment_gateway.subscription_engine.services import (
     CouponService,
     CustomerService,
-    DunningService,
-    EntitlementService,
     InvoiceService,
-    PaymentMethodService,
-    PaymentService,
     PlanService,
     SubscriptionService,
     WebhookDispatchService,
 )
 
 
-class DashboardModelViewSet(viewsets.ModelViewSet):
-    """Base viewset for dashboard CRUD using session auth and org membership."""
+class DashboardModelViewSet(ServiceBackedModelViewSet):
+    """Base dashboard viewset: session auth + active organization membership."""
 
     permission_classes = [IsAuthenticated, IsOrganizationMember]
-    service_class = None
-
-    def get_service(self):
-        if self.service_class is None:
-            return None
-        return self.service_class(
-            organization=self.request.organization,
-            actor=self.request.user,
-        )
-
-    def get_serializer_context(self):
-        context = super().get_serializer_context()
-        context["organization"] = getattr(self.request, "organization", None)
-        return context
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        service = self.get_service()
-        instance = service.create(**serializer.validated_data)
-        output = self.get_serializer(instance)
-        return Response(output.data, status=status.HTTP_201_CREATED)
-
-    def update(self, request, *args, **kwargs):
-        partial = kwargs.pop("partial", False)
-        instance = self.get_object()
-        serializer = self.get_serializer(instance, data=request.data, partial=partial)
-        serializer.is_valid(raise_exception=True)
-        service = self.get_service()
-        instance = service.update(instance, **serializer.validated_data)
-        output = self.get_serializer(instance)
-        return Response(output.data)
-
-    def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        service = self.get_service()
-        if service and hasattr(service, "delete"):
-            service.delete(instance)
-        else:
-            instance.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class CustomerDashboardViewSet(DashboardModelViewSet):
@@ -101,7 +64,7 @@ class CustomerDashboardViewSet(DashboardModelViewSet):
     service_class = CustomerService
 
     def get_queryset(self):
-        return Customer.objects.filter(organization=self.request.organization)
+        return customers_for_organization(self.request.organization)
 
 
 class PlanDashboardViewSet(DashboardModelViewSet):
@@ -109,7 +72,7 @@ class PlanDashboardViewSet(DashboardModelViewSet):
     service_class = PlanService
 
     def get_queryset(self):
-        return Plan.objects.filter(organization=self.request.organization)
+        return plans_for_organization(self.request.organization)
 
 
 class SubscriptionDashboardViewSet(DashboardModelViewSet):
@@ -117,9 +80,9 @@ class SubscriptionDashboardViewSet(DashboardModelViewSet):
     service_class = SubscriptionService
 
     def get_queryset(self):
-        return Subscription.objects.filter(
-            organization=self.request.organization
-        ).select_related("customer", "plan", "payment_method")
+        return subscriptions_for_organization(self.request.organization).select_related(
+            "customer", "plan", "payment_method"
+        )
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, *args, **kwargs):
@@ -136,16 +99,18 @@ class SubscriptionDashboardViewSet(DashboardModelViewSet):
         payment_method = None
         if request.data.get("payment_method"):
             payment_method = PaymentMethod.objects.get(
-                pk=request.data["payment_method"], organization=self.request.organization
+                pk=request.data["payment_method"], organization=request.organization
             )
         service = self.get_service()
         subscription = service.reactivate(subscription, payment_method=payment_method)
         return Response(self.get_serializer(subscription).data)
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], url_path="change-plan")
     def change_plan(self, request, *args, **kwargs):
         subscription = self.get_object()
-        plan = Plan.objects.get(pk=request.data["plan"], organization=self.request.organization)
+        plan = Plan.objects.get(
+            pk=request.data["plan"], organization=request.organization
+        )
         service = self.get_service()
         subscription = service.change_plan(
             subscription,
@@ -167,14 +132,14 @@ class InvoiceDashboardViewSet(
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
     def get_queryset(self):
-        return Invoice.objects.filter(
-            organization=self.request.organization
-        ).select_related("subscription", "customer")
+        return invoices_for_organization(self.request.organization).select_related(
+            "subscription", "customer"
+        )
 
     @action(detail=True, methods=["post"])
     def void(self, request, *args, **kwargs):
         invoice = self.get_object()
-        service = InvoiceService(organization=self.request.organization, actor=request.user)
+        service = InvoiceService(organization=request.organization, actor=request.user)
         invoice = service.void(invoice)
         return Response(self.get_serializer(invoice).data)
 
@@ -184,7 +149,7 @@ class PaymentDashboardViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
     def get_queryset(self):
-        return Payment.objects.filter(organization=self.request.organization).select_related(
+        return payments_for_organization(self.request.organization).select_related(
             "invoice", "payment_method"
         )
 
@@ -218,21 +183,28 @@ class WebhookEndpointDashboardViewSet(
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
     def get_queryset(self):
-        return WebhookEndpoint.objects.filter(organization=self.request.organization)
+        return webhook_endpoints_for_organization(self.request.organization)
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["organization"] = getattr(self.request, "organization", None)
+        return context
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         service = WebhookDispatchService(
-            organization=self.request.organization, actor=request.user
+            organization=request.organization, actor=request.user
         )
         endpoint = service.register_endpoint(**serializer.validated_data)
-        return Response(self.get_serializer(endpoint).data, status=status.HTTP_201_CREATED)
+        return Response(
+            self.get_serializer(endpoint).data, status=status.HTTP_201_CREATED
+        )
 
     def destroy(self, request, *args, **kwargs):
         endpoint = self.get_object()
         service = WebhookDispatchService(
-            organization=self.request.organization, actor=request.user
+            organization=request.organization, actor=request.user
         )
         service.remove_endpoint(endpoint)
         return Response(status=status.HTTP_204_NO_CONTENT)
@@ -243,7 +215,7 @@ class WebhookEventDashboardViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
     def get_queryset(self):
-        return WebhookEvent.objects.filter(organization=self.request.organization)
+        return webhook_events_for_organization(self.request.organization)
 
 
 class CouponDashboardViewSet(DashboardModelViewSet):
@@ -253,7 +225,7 @@ class CouponDashboardViewSet(DashboardModelViewSet):
     def get_queryset(self):
         return Coupon.objects.filter(organization=self.request.organization)
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], url_path="redeem")
     def redeem(self, request, *args, **kwargs):
         coupon = self.get_object()
         coupon = self.get_service().redeem(coupon)
@@ -291,15 +263,22 @@ class DashboardSummaryViewSet(viewsets.ViewSet):
             organization=organization, status=Subscription.Status.UNPAID
         ).count()
         total_customers = Customer.objects.filter(organization=organization).count()
-        active_plans = Plan.objects.filter(organization=organization, is_active=True).count()
+        active_plans = Plan.objects.filter(
+            organization=organization, is_active=True
+        ).count()
 
         open_invoices = Invoice.objects.filter(
-            organization=organization, status__in=(Invoice.Status.OPEN, Invoice.Status.DRAFT)
+            organization=organization,
+            status__in=(Invoice.Status.OPEN, Invoice.Status.DRAFT),
         )
         overdue_amount = open_invoices.aggregate(total=Sum("amount_due"))["total"] or 0
 
-        recent_invoices = Invoice.objects.filter(organization=organization).order_by("-created_at")[:5]
-        recent_payments = Payment.objects.filter(organization=organization).order_by("-created_at")[:5]
+        recent_invoices = Invoice.objects.filter(organization=organization).order_by(
+            "-created_at"
+        )[:5]
+        recent_payments = Payment.objects.filter(organization=organization).order_by(
+            "-created_at"
+        )[:5]
 
         return Response(
             {
