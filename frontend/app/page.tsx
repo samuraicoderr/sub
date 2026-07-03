@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ArrowRight, Code, CreditCard, Layers, ShieldCheck, Users, Zap, CheckCircle2, MessageSquare, Phone, Link as LinkIcon } from "lucide-react";
+import { ArrowRight, Code, Layers, ShieldCheck, Users, Zap, CheckCircle2, Server, Braces, Terminal, RefreshCw, Database } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
@@ -48,7 +48,8 @@ export default function Home() {
 
   // GSAP Animations
   useGSAP(() => {
-    // Reveal animations for all elements with .gsap-reveal
+    // Scroll animations temporarily disabled per user request
+    /*
     const revealElements = gsap.utils.toArray('.gsap-reveal');
     revealElements.forEach((el: any) => {
       gsap.from(el, {
@@ -63,461 +64,398 @@ export default function Home() {
         }
       });
     });
-
-    // Staggered reveal for broken loop cards
-    //
-    gsap.from(".broken-loop-card", {
-      y: 50,
-      opacity: 0,
-      duration: 0.8,
-      stagger: 0.2,
-      ease: "power2.out",
-      scrollTrigger: {
-        trigger: ".broken-loops-container",
-        start: "top 80%",
-      }
-    });
-
-
-
-    // Hero title color interpolation on scroll
-    gsap.to(".hero-title", {
-      color: "var(--color-primary)",
-      scrollTrigger: {
-        trigger: ".hero-section",
-        start: "top top",
-        end: "bottom top",
-        scrub: true,
-      }
-    });
-
+    */
   }, { scope: container });
 
-  // Hover animation handlers for buttons using GSAP
-  const handleButtonMouseEnter = (e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
-    gsap.to(e.currentTarget, { scale: 1.05, duration: 0.3, ease: "power2.out" });
-  };
-  const handleButtonMouseLeave = (e: React.MouseEvent<HTMLAnchorElement | HTMLButtonElement>) => {
-    gsap.to(e.currentTarget, { scale: 1, duration: 0.3, ease: "power2.out" });
-  };
-
-  const teamMembers = [
-    { name: "Marcus Mango", role: "Head of Marketing", image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=600&auto=format&fit=crop" },
-    { name: "Jane Doe", role: "Lead Engineer", image: "https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=600&auto=format&fit=crop" },
-    { name: "Sarah Smith", role: "Product Manager", image: "https://images.unsplash.com/photo-1580489944761-15a19d654956?q=80&w=600&auto=format&fit=crop" },
-  ];
-
   return (
-    <main ref={container} className="min-h-screen bg-background text-foreground overflow-hidden selection:bg-primary-soft selection:text-primary">
+    <main ref={container} className="min-h-screen bg-background text-foreground overflow-hidden selection:bg-primary-soft selection:text-primary font-sans">
       
+      {/* 1. Announcement Banner */}
+      <div className="fixed top-0 left-0 w-full z-50 bg-white border-b border-border py-2 px-4 flex items-center justify-between min-h-[3.5rem] gap-2">
+        <div className="hidden md:flex flex-1"></div>
+        <div className="flex flex-row items-center gap-2 sm:gap-3 flex-1 md:flex-none justify-start md:justify-center">
+          <span className="text-[10px] font-bold text-green-700 bg-green-50 border border-green-300 px-2 py-0.5 rounded-sm tracking-wider uppercase flex-shrink-0">Update</span>
+          <span className="text-slate-700 font-medium text-xs sm:text-sm leading-tight">
+            <span className="hidden sm:inline">Don't miss out! Automate split bills and family allowances with PayPlan.</span>
+            <span className="sm:hidden">Automate split bills with PayPlan.</span>
+          </span>
+        </div>
+        <div className="flex-shrink-0 flex justify-end md:flex-1">
+          <Link href="#payplan" className="bg-slate-900 hover:bg-slate-800 text-white px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-colors whitespace-nowrap">
+            Try Now
+          </Link>
+        </div>
+      </div>
+
       {/* Floating Navbar */}
-      <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-5xl">
-        <div className="bg-white/70 backdrop-blur-md border border-border  rounded-full flex items-center justify-between px-6 py-3 transition-all">
+      <nav className="fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[90%] max-w-5xl">
+        <div className="bg-white/80 backdrop-blur-lg border border-border rounded-full flex items-center justify-between px-6 py-3 transition-all">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-sm bg-primary flex items-center justify-center">
-              <span className="text-white text-xs font-bold logo-font">X</span>
+            <div className="w-7 h-7 rounded-sm bg-[#c5f045] flex items-center justify-center">
+              <span className="text-slate-900 text-sm font-black logo-font">S</span>
             </div>
-            <span className="font-bold text-lg tracking-tight logo-font">Team Remainder</span>
+            <span className="font-bold text-base tracking-tight logo-font text-slate-900">Sub</span>
           </div>
           
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-foreground/80">
-            <Link href="#sub" className="hover:text-primary transition-colors">Sub Engine</Link>
-            <Link href="#payplan" className="hover:text-primary transition-colors">PayPlan App</Link>
-            <Link href="/docs" className="hover:text-primary transition-colors">API Reference</Link>
+          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+            <Link href="/docs" className="hover:text-slate-900 transition-colors">API Reference</Link>
+            <Link href="#payplan" className="hover:text-slate-900 transition-colors">PayPlan App</Link>
           </div>
 
           <div className="flex items-center gap-4">
-            <Link href="/auth/login" className="text-sm font-medium hover:text-primary transition-colors hidden sm:block">
-              Sign In
-            </Link>
-            <Link href="/dashboard" className="bg-primary hover:bg-primary-hover text-primary-foreground px-5 py-2.5 rounded-full text-sm font-semibold transition-all shadow-sm">
+            <Link href="/dashboard" className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-full text-sm font-bold transition-all">
               Launch Dashboard
             </Link>
           </div>
         </div>
       </nav>
 
-      {/* Hero Section (No Scroll Animation) */}
-      <section className="hero-section pt-48 pb-32 px-6 flex flex-col items-center justify-center text-center max-w-5xl mx-auto relative min-h-screen">
-        <div className="flex flex-col items-center animate-in fade-in slide-in-from-bottom-4 duration-1000 fill-mode-both">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-soft text-primary text-xs font-semibold mb-8 border border-primary-ring">
-            <Zap size={14} />
-            <span>Built for the Nomba Official Hackathon</span>
-          </div>
+      {/* 2. Hero Section (Bento Grid) */}
+      <section className="pt-40 pb-20 px-6 bg-[#f8f7f5] min-h-[95vh] flex flex-col justify-center border-b border-border">
+        <div className="max-w-7xl mx-auto w-full grid lg:grid-cols-2 gap-12 lg:gap-8 items-center">
           
-          <h1 className="hero-title text-4xl md:text-6xl font-extrabold tracking-tight mb-8 leading-[1.1]">
-            Eliminate Payment <br className="hidden md:block"/> Friction for Good.
-          </h1>
-          
-          <p className="sm:text-md text-muted-foreground max-w-2xl mb-12 text-sm">
-            Introducing a dual-layer payment universe: pure infrastructure for creators 
-            and a beautiful interface for everyday consumers.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-            <Link 
-              href="/dashboard" 
-              className="w-full sm:w-auto bg-primary text-white px-6 py-3 rounded-full text-sm font-semibold shadow-lg flex items-center justify-center gap-2"
-              onMouseEnter={handleButtonMouseEnter}
-              onMouseLeave={handleButtonMouseLeave}
-            >
-              Launch Sub Dashboard <ArrowRight size={16} />
-            </Link>
-            <Link 
-              href="#payplan" 
-              className="w-full sm:w-auto bg-secondary text-foreground px-6 py-3 rounded-full text-sm font-semibold flex items-center justify-center gap-2"
-              onMouseEnter={handleButtonMouseEnter}
-              onMouseLeave={handleButtonMouseLeave}
-            >
-              Watch PayPlan Demo
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* The Problem: Two Broken Loops */}
-      <section className="py-24 px-6 bg-white border-y border-border relative">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16 gsap-reveal">
-            <h2 className="text-3xl font-bold mb-4">The Story of Two Broken Loops</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">Real-world builders and spenders are both hurting. We listened to their complaints.</p>
-          </div>
-
-          <div className="broken-loops-container grid md:grid-cols-2 gap-8">
-            {/* Tunde Card */}
-            <div className="broken-loop-card bg-[#fcfbf9] border-y border-r border-border rounded-r-lg p-8 shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-1.5 h-full bg-[#b23a2a]"></div>
-              <div className="flex items-center gap-4 mb-6">
-                <div className="w-12 h-12 rounded-full bg-[#b23a2a]/10 flex items-center justify-center text-[#b23a2a]">
-                  <Code size={20} />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-foreground">Meet Tunde</h3>
-                  <p className="text-sm text-muted-foreground">Backend Engineer</p>
-                </div>
-              </div>
-              <p className="text-foreground/80 leading-relaxed">
-                Instead of shipping core features, Tunde spends his weeks manually writing code for payment retry loops, plan upgrades, and proration math. He is exhausted because his custom-built billing code still breaks whenever a card fails at midnight.
-              </p>
-            </div>
-
-            {/* Funke Card */}
-            <div className="broken-loop-card bg-[#fcfbf9] border-y border-r border-border rounded-r-lg p-8 shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-1.5 h-full bg-[#c97a0e]"></div>
-              <div className="flex items-center gap-4 mb-6">
-                <div className="w-12 h-12 rounded-full bg-[#c97a0e]/10 flex items-center justify-center text-[#c97a0e]">
-                  <Users size={20} />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-foreground">Meet Funke</h3>
-                  <p className="text-sm text-muted-foreground">Busy Supervisor & Flatmate</p>
-                </div>
-              </div>
-              <p className="text-foreground/80 leading-relaxed">
-                Funke is tired of chasing people for monthly utility contributions. When she tries automated tools, her flatmates complain about rigid systems that lock them out the second a bank card blips, or apps forcing sign-ups just to pay a single bill.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Section 1: Sub */}
-      <section id="sub" className="py-24 px-6 relative overflow-hidden">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col lg:flex-row gap-16 items-center">
+          {/* Left Content */}
+          <div className="flex flex-col items-start text-left max-w-xl gsap-reveal">
+            <h1 className="text-5xl md:text-[4rem] font-bold tracking-tight text-slate-900 leading-[1.05] mb-6">
+              You don't have to build <br className="hidden md:block"/> 
+              <span className="italic font-normal text-slate-700">billing from scratch</span>
+            </h1>
             
-            <div className="flex-1 gsap-reveal">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-soft text-primary text-xs font-bold mb-6">
-                LAYER 1 • INFRASTRUCTURE
-              </div>
-              <h2 className="text-4xl font-bold mb-6 leading-tight">
-                The Managed Billing Fabric Engineered for Developers
-              </h2>
-              <p className="text-md text-muted-foreground mb-8">
-                Built to rescue developers like Tunde, Sub handles complex backend logic out of the box so software teams can launch recurring subscription products in minutes.
-              </p>
-              
-              <ul className="space-y-6 mb-10">
-                <li className="flex items-start gap-3">
-                  <div className="mt-1 text-primary"><CheckCircle2 size={20} /></div>
-                  <div>
-                    <strong className="block text-foreground">Custom Billing Engines</strong>
-                    <span className="text-muted-foreground text-sm">Deploy flexible pricing models instantly across daily, weekly, monthly, annual, or custom cycle configurations.</span>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="mt-1 text-primary"><CheckCircle2 size={20} /></div>
-                  <div>
-                    <strong className="block text-foreground">Automated Proration Mathematics</strong>
-                    <span className="text-muted-foreground text-sm">Instantly computes fractional financial changes for mid-cycle plan upgrades or downgrades without custom scripts.</span>
-                  </div>
-                </li>
-              </ul>
-            </div>
-
-            <div className="flex-1 w-full gsap-reveal">
-              <div className="bg-primary text-white p-8 rounded-sm shadow-2xl relative overflow-hidden transform transition-transform hover:scale-[1.02] duration-500">
-                {/* Grid Pattern */}
-                <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
-                
-                <div className="relative z-10">
-                  <div className="flex items-center gap-2 text-accent mb-6">
-                    <ShieldCheck size={24} />
-                    <span className="font-bold text-sm tracking-wider uppercase">Securing Technical Rigour</span>
-                  </div>
-                  <h3 className="text-2xl font-bold mb-4">Mastering the Unhappy Path</h3>
-                  <p className="text-white/80 mb-6 text-sm leading-relaxed">
-                    Sub conquers absolute data isolation and smart dunning retry loops. When a card fails completely, Sub automatically spins up a temporary Nomba Virtual Account.
-                  </p>
-                  
-                  {/* Glassy Mock UI Element */}
-                  <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4 space-y-3 shadow-inner">
-                    <div className="flex justify-between items-center text-xs text-white/70 border-b border-white/10 pb-2">
-                      <span>Webhook Log</span>
-                      <span className="bg-accent text-accent-foreground px-2 py-0.5 rounded-full">200 OK</span>
-                    </div>
-                    <code className="text-xs font-mono text-primary-soft block">
-                      {`{
-  "event": "invoice.payment_failed",
-  "action": "dunning.retry_scheduled"
-}`}
-                    </code>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* Section 2: PayPlan */}
-      <section id="payplan" className="py-24 px-6 bg-white border-y border-border relative">
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-col-reverse lg:flex-row gap-16 items-center">
+            <p className="text-base text-slate-500 mb-10 leading-relaxed font-medium">
+              Seamlessly integrating robust subscription APIs to empower your engineering team and elevate your recurring revenue experience to new heights.
+            </p>
             
-            <div className="flex-1 w-full gsap-reveal">
-              <div className="bg-foreground text-white p-8 rounded-sm shadow-2xl relative overflow-hidden transform transition-transform hover:scale-[1.02] duration-500">
-                <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)', backgroundSize: '20px 20px' }}></div>
-                
-                <div className="relative z-10">
-                  <div className="flex items-center gap-2 text-accent mb-6">
-                    <Layers size={24} />
-                    <span className="font-bold text-sm tracking-wider uppercase">Merchant #1 Showcase</span>
-                  </div>
-                  <h3 className="text-2xl font-bold mb-4">Proving Infrastructure</h3>
-                  <p className="text-white/80 mb-6 text-sm leading-relaxed">
-                    PayPlan serves as our flagship live client. Watch PayPlan's dashboard change states in real-time, mapping consumer actions directly to our infrastructure's underlying states.
-                  </p>
-                  
-                  {/* Glassy Mock UI Element */}
-                  <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-xl p-4 mt-6">
-                    <div className="flex items-start gap-3 bg-white/10 p-3 rounded-xl mb-2 border-l-2 border-accent">
-                      <MessageSquare size={16} className="text-accent mt-0.5" />
-                      <div>
-                        <p className="text-xs text-white/90">"Hey, here is the link for this month's rent contribution."</p>
-                        <p className="text-[10px] text-white/50 mt-1">Pay via Card or Nomba Virtual Account</p>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <button className="mt-8 bg-accent text-accent-foreground px-6 py-2.5 rounded-full text-sm font-semibold hover:bg-accent/90 transition-colors w-full flex items-center justify-center gap-2" onMouseEnter={handleButtonMouseEnter} onMouseLeave={handleButtonMouseLeave}>
-                    Launch Interactive Demo <ArrowRight size={16} />
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex-1 gsap-reveal">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-soft text-accent-foreground text-xs font-bold mb-6">
-                LAYER 2 • CONSUMER APP
-              </div>
-              <h2 className="text-4xl font-bold mb-6 leading-tight">
-                Seamless Recurring Payments Built for Consumers
-              </h2>
-              <p className="text-lg text-muted-foreground mb-8">
-                Built to rescue organizers like Funke, PayPlan automates peer-to-peer split bills, family allowances, and group contributions.
-              </p>
-              
-              <ul className="space-y-6">
-                <li className="flex items-start gap-3">
-                  <div className="mt-1 text-accent"><CheckCircle2 size={20} /></div>
-                  <div>
-                    <strong className="block text-foreground">Frictionless Viral Links</strong>
-                    <span className="text-muted-foreground text-sm">Senders don't need a profile. Guests click a secure link, input details, and onboard smoothly during checkout.</span>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="mt-1 text-accent"><CheckCircle2 size={20} /></div>
-                  <div>
-                    <strong className="block text-foreground">Group Split-Billing</strong>
-                    <span className="text-muted-foreground text-sm">Create shared payment pools and let the system mathematically split and collect shares automatically.</span>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3">
-                  <div className="mt-1 text-accent"><CheckCircle2 size={20} /></div>
-                  <div>
-                    <strong className="block text-foreground">Self-Healing Error Displays</strong>
-                    <span className="text-muted-foreground text-sm">If a linked card fails, the UI skips scary errors and reveals a temporary bank transfer NUBAN to settle easily.</span>
-                  </div>
-                </li>
-              </ul>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* Team Members Section */}
-      <section className="py-24 px-6 bg-secondary/30 border-y border-border relative">
-        <div className="max-w-6xl mx-auto team-container">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-5xl font-bold mb-4">Meet the Team</h2>
-            <p className="text-muted-foreground">The brilliant minds behind the dual-layer payment universe.</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-            {teamMembers.map((member, idx) => (
-              <div 
-                key={idx} 
-                className="team-member-card group relative h-[350px] w-full rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer"
+            <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto mb-12">
+              <Link 
+                href="/dashboard" 
+                className="w-full sm:w-auto bg-[#c5f045] hover:bg-[#b0d938] text-slate-900 px-8 py-4 rounded-full font-bold border border-[#b0d938] transition-colors text-center text-sm"
               >
-                {/* Background Image */}
-                <Image 
-                  src={member.image} 
-                  alt={member.name}
-                  fill
-                  className="object-cover object-center group-hover:scale-110 transition-transform duration-700 ease-in-out"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                
-                {/* Floating Info Pill */}
-                <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-sm p-4 rounded-xl shadow-lg flex justify-between items-center transform translate-y-2 group-hover:translate-y-0 transition-all duration-500">
-                  <div>
-                    <h3 className="font-bold text-foreground text-sm">{member.name}</h3>
-                    <p className="text-xs text-muted-foreground">{member.role}</p>
-                  </div>
-                  <div className="w-8 h-8 rounded-full bg-foreground/5 flex items-center justify-center text-foreground hover:bg-primary hover:text-white transition-colors">
-                    <LinkIcon size={16} />
-                  </div>
+                Start Building Free
+              </Link>
+              <Link 
+                href="/docs" 
+                className="w-full sm:w-auto bg-transparent hover:bg-white text-slate-900 px-8 py-4 rounded-full font-bold border border-slate-300 transition-colors flex items-center justify-center gap-2 text-sm"
+              >
+                Explore API <ArrowRight size={16}/>
+              </Link>
+            </div>
+            
+            <div className="flex items-center gap-4 w-full mt-4">
+              <div className="flex -space-x-3">
+                <div className="w-10 h-10 rounded-full border-2 border-[#f8f7f5] bg-blue-100 flex-shrink-0">
+                   <img src="https://i.pravatar.cc/100?img=33" className="w-full h-full rounded-full object-cover" alt="User"/>
+                </div>
+                <div className="w-10 h-10 rounded-full border-2 border-[#f8f7f5] bg-green-100 flex-shrink-0">
+                   <img src="https://i.pravatar.cc/100?img=47" className="w-full h-full rounded-full object-cover" alt="User"/>
+                </div>
+                <div className="w-10 h-10 rounded-full border-2 border-[#f8f7f5] bg-purple-100 flex-shrink-0">
+                   <img src="https://i.pravatar.cc/100?img=12" className="w-full h-full rounded-full object-cover" alt="User"/>
+                </div>
+                <div className="w-10 h-10 rounded-full border-2 border-[#f8f7f5] bg-slate-900 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                  8+
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Tech Stack */}
-      <section className="py-24 px-6 relative overflow-hidden">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16 gsap-reveal">
-            <h2 className="text-3xl font-bold mb-4">Built with Precision</h2>
-            <p className="text-muted-foreground">The architecture behind Team Remainder.</p>
-          </div>
-
-          <div className="max-w-4xl mx-auto border border-border bg-white rounded-2xl p-8  gsap-reveal">
-            <h3 className="text-xl font-bold mb-6 flex items-center justify-center gap-2">
-              <Code size={20} className="text-primary"/> Tech Stack
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-background border border-border p-4 rounded-xl text-center hover:border-primary transition-colors cursor-default">
-                <div className="font-bold text-foreground">Nomba APIs</div>
-                <div className="text-xs text-muted-foreground">Core Payment Infra</div>
-              </div>
-              <div className="bg-background border border-border p-4 rounded-xl text-center hover:border-primary transition-colors cursor-default">
-                <div className="font-bold text-foreground">Next.js 15</div>
-                <div className="text-xs text-muted-foreground">React Framework</div>
-              </div>
-              <div className="bg-background border border-border p-4 rounded-xl text-center hover:border-primary transition-colors cursor-default">
-                <div className="font-bold text-foreground">GSAP</div>
-                <div className="text-xs text-muted-foreground">Animations Engine</div>
-              </div>
-              <div className="bg-background border border-border p-4 rounded-xl text-center hover:border-primary transition-colors cursor-default">
-                <div className="font-bold text-foreground">PostgreSQL</div>
-                <div className="text-xs text-muted-foreground">Database</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Final CTA Section */}
-      <section className="bg-background pt-24 pb-12 px-6 gsap-reveal">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-3xl md:text-5xl font-bold mb-8 text-foreground">Ready to eliminate payment friction?</h2>
-          <div className="flex justify-center gap-4">
-            <Link 
-              href="/dashboard" 
-              className="w-full sm:w-auto bg-primary text-white px-8 py-4 rounded-full text-sm font-semibold shadow-xl flex items-center justify-center"
-              onMouseEnter={handleButtonMouseEnter}
-              onMouseLeave={handleButtonMouseLeave}
-            >
-              Launch Sub Dashboard
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-background text-foreground py-16 px-6 border-t border-border">
-        <div className="max-w-6xl mx-auto">
-          {/* Main Footer Content */}
-          <div className="flex flex-col md:flex-row justify-between gap-12 mb-16">
-            {/* Logo & Tagline */}
-            <div className="md:w-1/3">
-              <div className="flex items-center gap-2 mb-6">
-                <div className="w-6 h-6 rounded-sm bg-primary flex items-center justify-center">
-                  <span className="text-white text-xs font-bold logo-font">X</span>
+              <div className="text-sm">
+                <p className="font-bold text-slate-900 text-sm">5 Star Developer Rated</p>
+                <div className="flex items-center text-yellow-400 text-sm mt-1">
+                  ★ ★ ★ ★ ★ <span className="text-slate-500 ml-2 font-medium">4.8/5.0</span>
                 </div>
-                <span className="font-bold text-xl tracking-tight logo-font text-foreground">Team Remainder</span>
-              </div>
-              <p className="text-muted-foreground text-sm">
-                Dual-layer payment universe. <br /> Built for creators and consumers.
-              </p>
-            </div>
-
-            {/* Links Columns */}
-            <div className="flex-1 grid grid-cols-2 md:grid-cols-4 gap-8">
-              <div>
-                <h4 className="font-bold text-xs uppercase tracking-wider text-foreground mb-4">Product</h4>
-                <ul className="space-y-3 text-sm text-muted-foreground">
-                  <li><Link href="#sub" className="hover:text-primary transition-colors">Sub Engine</Link></li>
-                  <li><Link href="#payplan" className="hover:text-primary transition-colors">PayPlan App</Link></li>
-                  <li><Link href="/dashboard" className="hover:text-primary transition-colors">See a demo</Link></li>
-                </ul>
-              </div>
-              <div>
-                <h4 className="font-bold text-xs uppercase tracking-wider text-foreground mb-4">Developers</h4>
-                <ul className="space-y-3 text-sm text-muted-foreground">
-                  <li><Link href="/docs" className="hover:text-primary transition-colors">API Reference</Link></li>
-                  <li><Link href="/architecture" className="hover:text-primary transition-colors">Architecture</Link></li>
-                </ul>
-              </div>
-              <div>
-                <h4 className="font-bold text-xs uppercase tracking-wider text-foreground mb-4">Company</h4>
-                <ul className="space-y-3 text-sm text-muted-foreground">
-                  <li><Link href="/about" className="hover:text-primary transition-colors">About Us</Link></li>
-                  <li><Link href="/hackathon" className="hover:text-primary transition-colors">Nomba Hackathon</Link></li>
-                </ul>
-              </div>
-              <div>
-                <h4 className="font-bold text-xs uppercase tracking-wider text-foreground mb-4">Legal</h4>
-                <ul className="space-y-3 text-sm text-muted-foreground">
-                  <li><Link href="/privacy" className="hover:text-primary transition-colors">Privacy</Link></li>
-                  <li><Link href="/terms" className="hover:text-primary transition-colors">Terms</Link></li>
-                  <li><Link href="/data" className="hover:text-primary transition-colors">Data rules</Link></li>
-                </ul>
               </div>
             </div>
           </div>
-
-          {/* Bottom Copyright */}
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-muted-foreground pt-8 border-t border-border">
-            <p>© 2026 Team Remainder — payment identity infrastructure.</p>
-            <p>Built on Nomba APIs × Next.js · Secure by design.</p>
+          
+          {/* Right Bento Box */}
+          <div className="grid grid-cols-2 grid-rows-3 gap-4 h-[600px] gsap-reveal">
+            
+            {/* Top Left: Small card */}
+            <div className="bg-[#f1efe9] rounded-lg border border-slate-300 p-6 flex flex-col justify-between">
+              <h3 className="text-3xl font-bold text-slate-900">4</h3>
+              <p className="text-sm font-medium text-slate-600">Core API calls to get started</p>
+            </div>
+            
+            {/* Top Right: Dark card */}
+            <div className="bg-[#111111] rounded-lg border border-slate-800 p-6 text-white flex flex-col justify-between">
+              <div>
+                <p className="text-sm text-slate-400 font-medium mb-1">Current MRR</p>
+                <h3 className="text-2xl font-bold">$7,324.12</h3>
+              </div>
+              <div className="flex justify-between items-end">
+                <div className="text-sm text-slate-400 font-mono">cus_98x... •••• 4242</div>
+                <div className="w-8 h-8 rounded-sm bg-[#c5f045] flex items-center justify-center">
+                  <span className="text-slate-900 text-sm font-black logo-font">S</span>
+                </div>
+              </div>
+            </div>
+            
+            {/* Bottom Left: Image Card (span 2 rows) */}
+            <div className="row-span-2 rounded-lg border border-slate-300 overflow-hidden relative">
+              <Image src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=800&auto=format&fit=crop" layout="fill" objectFit="cover" alt="Team building" />
+              <div className="absolute inset-0 bg-black/10"></div>
+            </div>
+            
+            {/* Middle Right: Analytics Card */}
+            <div className="bg-[#f1efe9] rounded-lg border border-slate-300 p-6 flex flex-col justify-between">
+              <div className="flex justify-between items-start">
+                <div className="flex items-center gap-1 text-sm font-bold bg-white px-2 py-1 rounded-sm text-slate-700 border border-slate-200">
+                  <span className="text-green-500">▲</span> 99.9%
+                </div>
+                <div className="w-8 h-8 rounded-sm bg-slate-900 text-white flex items-center justify-center">
+                  <Zap size={14}/>
+                </div>
+              </div>
+              <div>
+                <p className="text-sm text-slate-500 font-medium mb-1">Uptime SLA</p>
+                <h3 className="text-xl font-bold text-slate-900">Bulletproof</h3>
+              </div>
+            </div>
+            
+            {/* Bottom Right: Green Card */}
+            <div className="bg-[#c5f045] rounded-lg border border-[#a8cf38] p-6 flex flex-col justify-between relative overflow-hidden">
+              <div className="absolute -right-6 -bottom-6 opacity-10">
+                <Braces size={140} />
+              </div>
+              <h3 className="text-3xl font-bold text-slate-900 relative z-10">2M+</h3>
+              <p className="text-sm font-medium text-slate-800 relative z-10">Satisfied Global Webhooks</p>
+            </div>
+            
           </div>
         </div>
-      </footer>
+      </section>
+
+      {/* 3. Trusted By Section */}
+      <section className="py-24 px-6 bg-white border-b border-border">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center gap-12 md:gap-16 gsap-reveal">
+          <div className="md:w-1/4 md:border-r border-slate-200 md:pr-12 text-center md:text-left">
+            <h2 className="text-xl font-bold text-slate-900 leading-tight">
+              Trusted by our customers & partners
+            </h2>
+          </div>
+          <div className="md:w-3/4 grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12 opacity-60 grayscale hover:grayscale-0 transition-all duration-700">
+            {/* Mock Logos */}
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-700 justify-center whitespace-nowrap"><Layers size={20} className="text-blue-500"/> Google</div>
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-700 justify-center whitespace-nowrap"><Zap size={20} className="text-slate-800"/> prismic</div>
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-700 justify-center whitespace-nowrap"><ShieldCheck size={20} className="text-teal-500"/> netlify</div>
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-700 justify-center whitespace-nowrap"><Users size={20} className="text-orange-500"/> Lattice</div>
+            
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-700 justify-center whitespace-nowrap"><Database size={20} className="text-purple-500"/> attio</div>
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-700 justify-center whitespace-nowrap"><Server size={20} className="text-blue-400"/> Clearbit</div>
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-700 justify-center whitespace-nowrap"><Code size={20} className="text-red-500"/> hotjar</div>
+            <div className="flex items-center gap-2 font-bold text-sm text-slate-700 justify-center whitespace-nowrap"><Terminal size={20} className="text-indigo-500"/> draftbit</div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. The Problem (Flowchart Style) */}
+      <section className="py-32 px-6 bg-[#faf9f6] relative overflow-hidden border-b border-slate-200">
+        <div className="max-w-6xl mx-auto gsap-reveal">
+          <div className="text-center mb-16 max-w-3xl mx-auto">
+            <h2 className="text-3xl md:text-5xl font-bold mb-6 text-slate-900">Building subscriptions is a messy workflow</h2>
+            <p className="text-base text-slate-500 font-medium">You think you just need a payment gateway. But every edge case spawns a new engineering task.</p>
+          </div>
+
+          <div className="relative bg-white rounded-lg p-8 md:p-16 border border-slate-200 overflow-hidden">
+            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/gridme.png')] opacity-[0.15]"></div>
+            
+            {/* Flowchart Container */}
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 md:gap-0 min-h-[300px]">
+              
+              {/* Start Node */}
+              <div className="bg-slate-900 text-white p-6 rounded-lg border border-slate-800 w-56 z-20 text-center flex flex-col items-center">
+                <Code className="mb-3" size={24}/>
+                <h3 className="font-bold text-base">Integrate Gateway</h3>
+                <p className="text-sm text-slate-400 mt-1 font-medium">One-time payments work</p>
+              </div>
+
+              {/* Connecting dashed line */}
+              <div className="hidden md:block flex-1 h-0 border-t-2 border-dashed border-slate-300 relative">
+                <ArrowRight size={24} className="absolute -top-3 right-4 text-slate-400"/>
+              </div>
+              <div className="md:hidden h-12 border-l-2 border-dashed border-slate-300 relative"></div>
+
+              {/* Messy Middle Nodes */}
+              <div className="relative w-full md:w-auto z-20">
+                <div className="border border-dashed border-slate-300 rounded-lg p-6 bg-slate-50">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="bg-white border border-slate-200 p-4 rounded-sm text-center flex flex-col items-center text-sm font-bold text-slate-700">
+                      <RefreshCw className="text-slate-400 mb-2" size={20}/> Proration Logic
+                    </div>
+                    <div className="bg-white border border-slate-200 p-4 rounded-sm text-center flex flex-col items-center text-sm font-bold text-slate-700">
+                      <ShieldCheck className="text-slate-400 mb-2" size={20}/> Card Failures
+                    </div>
+                    <div className="bg-white border border-slate-200 p-4 rounded-sm text-center flex flex-col items-center text-sm font-bold text-slate-700">
+                      <Users className="text-slate-400 mb-2" size={20}/> Plan Upgrades
+                    </div>
+                    <div className="bg-white border border-slate-200 p-4 rounded-sm text-center flex flex-col items-center text-sm font-bold text-slate-700">
+                      <Zap className="text-slate-400 mb-2" size={20}/> Webhook Retries
+                    </div>
+                  </div>
+                </div>
+                {/* Lines branching out */}
+                <svg className="absolute -right-8 top-1/2 -translate-y-1/2 w-12 h-32 hidden md:block" fill="none" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M0,64 L24,64 L24,16 L48,16" className="text-slate-300" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M0,64 L24,64 L24,112 L48,112" className="text-slate-300" />
+                </svg>
+              </div>
+
+              <div className="md:hidden h-12 border-l-2 border-dashed border-slate-300 relative"></div>
+
+              {/* End State */}
+              <div className="flex flex-col gap-4 ml-0 md:ml-12 z-20">
+                <div className="bg-red-50 text-slate-900 p-6 rounded-lg border border-red-200 w-56 text-center flex flex-col items-center">
+                  <Terminal className="mb-3 text-red-500" size={24}/>
+                  <h3 className="font-bold text-base">Billing System</h3>
+                  <p className="text-sm text-slate-500 mt-1 font-medium">You built this instead of your core product.</p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. The Solution (Node/Hub Design) */}
+      <section className="py-32 px-6 bg-[#09090b] text-white relative overflow-hidden">
+        <div className="max-w-7xl mx-auto gsap-reveal relative z-10">
+          <div className="text-center mb-16 md:mb-24">
+            <h2 className="text-3xl md:text-5xl font-bold mb-6 text-slate-100">Stop problems before they start</h2>
+            <p className="text-base text-slate-400 max-w-2xl mx-auto font-medium">
+              Sub aims to proactively manage and mitigate billing challenges, ensuring that your subscriptions remain reliable and secure.
+            </p>
+          </div>
+
+          <div className="flex flex-col md:flex-row items-center justify-between gap-12 md:gap-4 relative min-h-[400px]">
+            
+            {/* Left Problems (Red) */}
+            <div className="flex flex-col gap-4 w-full md:w-72 z-20">
+              <div className="flex items-center gap-3 bg-[#181113] border border-red-900/50 p-4 rounded-lg text-red-200 text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-red-900/80 flex items-center justify-center text-[10px] text-red-100 flex-shrink-0">!</div> System Downtime
+              </div>
+              <div className="flex items-center gap-3 bg-[#181113] border border-red-900/50 p-4 rounded-lg text-red-200 text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-red-900/80 flex items-center justify-center text-[10px] text-red-100 flex-shrink-0">!</div> Inefficient Processes
+              </div>
+              <div className="flex items-center gap-3 bg-[#181113] border border-red-900/50 p-4 rounded-lg text-red-200 text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-red-900/80 flex items-center justify-center text-[10px] text-red-100 flex-shrink-0">!</div> Frequent Outages
+              </div>
+              <div className="flex items-center gap-3 bg-[#181113] border border-red-900/50 p-4 rounded-lg text-red-200 text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-red-900/80 flex items-center justify-center text-[10px] text-red-100 flex-shrink-0">!</div> Compliance Issues
+              </div>
+            </div>
+
+            {/* Connecting Lines (Left) - Using SVG for curved lines */}
+            <div className="hidden md:block absolute left-[16rem] right-1/2 top-0 bottom-0 pointer-events-none">
+               <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+                 <path d="M0,21 C50,21 50,50 100,50" fill="none" stroke="#450a0a" strokeWidth="2" />
+                 <path d="M0,40 C50,40 50,50 100,50" fill="none" stroke="#450a0a" strokeWidth="2" />
+                 <path d="M0,60 C50,60 50,50 100,50" fill="none" stroke="#450a0a" strokeWidth="2" />
+                 <path d="M0,79 C50,79 50,50 100,50" fill="none" stroke="#450a0a" strokeWidth="2" />
+               </svg>
+            </div>
+
+            {/* Center Hub */}
+            <div className="z-20 relative flex items-center justify-center w-64 h-64 mx-auto my-8 md:my-0">
+              {/* Hexagon Background Glow */}
+              <div className="absolute inset-0 bg-purple-600/20 blur-3xl rounded-full"></div>
+              {/* Central Hexagon/Cube representation */}
+              <div className="relative w-48 h-56 flex items-center justify-center">
+                 <div className="absolute inset-0 border border-purple-500/50 bg-[#120a1c] transform rotate-45 rounded-lg backdrop-blur-sm"></div>
+                 <div className="relative z-10 grid grid-cols-3 gap-1 p-2 transform -rotate-12 hover:rotate-0 transition-transform duration-700">
+                    {/* Tiny decorative cubes */}
+                    {[...Array(9)].map((_, i) => (
+                      <div key={i} className={`w-8 h-8 rounded-sm ${i === 4 ? 'bg-[#c5f045]' : 'bg-slate-700/50'}`}></div>
+                    ))}
+                 </div>
+              </div>
+            </div>
+
+            {/* Connecting Lines (Right) - SVG */}
+            <div className="hidden md:block absolute left-1/2 right-[16rem] top-0 bottom-0 pointer-events-none">
+               <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
+                 <path d="M0,50 C50,50 50,28 100,28" fill="none" stroke="#581c87" strokeWidth="2" />
+                 <path d="M0,50 C50,50 50,50 100,50" fill="none" stroke="#581c87" strokeWidth="2" />
+                 <path d="M0,50 C50,50 50,72 100,72" fill="none" stroke="#581c87" strokeWidth="2" />
+               </svg>
+            </div>
+
+            {/* Right Solutions (Purple) */}
+            <div className="flex flex-col gap-6 w-full md:w-72 z-20">
+              <div className="flex items-center gap-3 bg-[#1a0f2e] border border-purple-900/50 p-4 rounded-lg text-purple-200 text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-purple-500 flex items-center justify-center text-[10px] text-white flex-shrink-0">✓</div> 99.9% Uptime
+              </div>
+              <div className="flex items-center gap-3 bg-[#1a0f2e] border border-purple-900/50 p-4 rounded-lg text-purple-200 text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-purple-500 flex items-center justify-center text-[10px] text-white flex-shrink-0">✓</div> Scalable system
+              </div>
+              <div className="flex items-center gap-3 bg-[#1a0f2e] border border-purple-900/50 p-4 rounded-lg text-purple-200 text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-purple-500 flex items-center justify-center text-[10px] text-white flex-shrink-0">✓</div> Continuous analytics
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* PayPlan Showcase */}
+      <section id="payplan" className="py-32 px-6 bg-[#f8f7f5] border-y border-border">
+        <div className="max-w-6xl mx-auto text-center gsap-reveal">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-sm bg-white text-slate-800 text-sm font-bold mb-8 tracking-widest border border-slate-200">
+            BUILT ON SUB
+          </div>
+          <h2 className="text-4xl md:text-5xl font-bold mb-6 text-slate-900">Meet PayPlan</h2>
+          <p className="text-base text-slate-500 max-w-2xl mx-auto mb-16 leading-relaxed font-medium">
+            Automate split bills, family allowances and group contributions. No awkward reminders. Money moves automatically.
+          </p>
+          
+          <div className="relative max-w-5xl mx-auto rounded-lg overflow-hidden border border-slate-200 group cursor-pointer">
+            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors z-10"></div>
+            <Image 
+              src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=1200&auto=format&fit=crop" 
+              alt="PayPlan Interface" 
+              width={1200} 
+              height={600} 
+              className="w-full object-cover transform group-hover:scale-105 transition-transform duration-700"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-8 md:p-12 text-left z-20">
+              <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
+                <h3 className="text-2xl font-bold text-white mb-4">Consumer app, developer infra.</h3>
+                <p className="text-white/80 text-base max-w-2xl mb-8 leading-relaxed font-medium">PayPlan uses Sub's underlying API to manage complex multi-party recurring billing without building any core billing logic itself.</p>
+                <div>
+                  <Link href="#" className="bg-white hover:bg-[#c5f045] text-slate-900 px-8 py-3.5 rounded-full text-sm font-bold inline-flex items-center gap-2 border border-white transition-colors">Learn More <ArrowRight size={16}/></Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA & Footer */}
+      <section className="pt-32 pb-12 px-6 bg-white border-t border-border text-center">
+        <div className="max-w-4xl mx-auto mb-32 gsap-reveal">
+          <h2 className="text-3xl md:text-5xl font-bold mb-8 leading-tight text-slate-900">Why waste time building a subscription infrastructure for your product when you can just plug into Sub?</h2>
+          <p className="text-base text-slate-500 mb-12 font-medium">Start today. Ship sooner. Scale confidently.</p>
+          <Link href="/dashboard" className="bg-slate-900 hover:bg-slate-800 text-white px-10 py-4 rounded-full font-bold border border-slate-900 transition-all text-sm inline-block">Launch Dashboard</Link>
+        </div>
+
+        <div className="max-w-6xl mx-auto border-t border-slate-200 pt-12 flex flex-col md:flex-row justify-between items-center gap-8">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-sm bg-[#c5f045] flex items-center justify-center border border-[#a8cf38]">
+              <span className="text-slate-900 text-sm font-black logo-font">S</span>
+            </div>
+            <span className="font-bold text-base tracking-tight logo-font text-slate-900">Sub</span>
+          </div>
+          
+          <div className="flex gap-8 text-sm text-slate-600 font-semibold">
+            <Link href="#" className="hover:text-slate-900 transition-colors">Product</Link>
+            <Link href="/docs" className="hover:text-slate-900 transition-colors">Developers</Link>
+            <Link href="#" className="hover:text-slate-900 transition-colors">Resources</Link>
+            <Link href="#" className="hover:text-slate-900 transition-colors">Company</Link>
+          </div>
+          
+          <div className="text-sm text-slate-500 text-right font-medium">
+            <p className="mb-1">Built by Team X.</p>
+            <p>Powered by Nomba APIs.</p>
+          </div>
+        </div>
+      </section>
+
     </main>
   );
 }
