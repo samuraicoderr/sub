@@ -63,6 +63,7 @@ class BigLogViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
 class HealthCheckView(View):
     def get(self, request):
+        """Health check endpoint. Returns service status."""
         return JsonResponse({"status": "ok"}, status=status.HTTP_200_OK)
 
 

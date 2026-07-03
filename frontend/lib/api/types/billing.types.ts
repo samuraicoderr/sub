@@ -7,7 +7,8 @@ export type SubscriptionStatus =
   | "incomplete"
   | "incomplete_expired";
 
-export type InvoiceStatus = "draft" | "open" | "paid" | "void" | "uncollectible";
+export type InvoiceStatus =
+  "draft" | "open" | "paid" | "void" | "uncollectible";
 export type PaymentStatus = "pending" | "succeeded" | "failed";
 export type DunningStatus = "pending" | "succeeded" | "failed" | "abandoned";
 export type WebhookEventStatus = "pending" | "delivered" | "failed";
@@ -127,6 +128,19 @@ export type DunningAttempt = {
   next_attempt_at: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type AuditLog = {
+  id: string;
+  object: "audit_log";
+  /** The ID (UUID) of the user who performed the action. Null for system events. */
+  actor: string | null;
+  event_type: string;
+  entity_type: string;
+  entity_id: string;
+  payload: Record<string, unknown>;
+  ip_address: string | null;
+  created_at: string;
 };
 
 export type WebhookEndpoint = {
