@@ -127,9 +127,31 @@ class OrganizationService {
     await api.delete(BackendRoutes.orgApiKeys.detail(keyId));
   }
 
+  async updateApiKey(
+    keyId: string,
+    payload: { name: string },
+  ): Promise<OrganizationAPIKey> {
+    const response = await api.patch<OrganizationAPIKey>(
+      BackendRoutes.orgApiKeys.detail(keyId),
+      payload,
+    );
+    return response.data;
+  }
+
   async rotateApiKey(keyId: string): Promise<OrganizationAPIKey> {
     const response = await api.post<OrganizationAPIKey>(
       BackendRoutes.orgApiKeys.rotate(keyId),
+    );
+    return response.data;
+  }
+
+  async updateAllowedIps(
+    organizationId: string,
+    allowed_ips: string[],
+  ): Promise<{ allowed_ips: string[] }> {
+    const response = await api.put<{ allowed_ips: string[] }>(
+      `${BackendRoutes.dashboard.organizationSecurityAllowedIps}?organization=${organizationId}`,
+      { allowed_ips },
     );
     return response.data;
   }

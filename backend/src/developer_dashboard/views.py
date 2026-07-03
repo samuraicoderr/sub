@@ -13,6 +13,7 @@ from src.developer_dashboard.serializers import (
     DunningAttemptSerializer,
     EntitlementSerializer,
     InvoiceSerializer,
+    OrganizationSecuritySerializer,
     PaymentSerializer,
     PlanSerializer,
     SubscriptionSerializer,
@@ -20,7 +21,9 @@ from src.developer_dashboard.serializers import (
     WebhookEventSerializer,
 )
 from src.lib.django.viewsets import ServiceBackedModelViewSet
-from src.organizations.permissions import IsOrganizationMember
+from src.organizations.models import Organization
+from src.organizations.permissions import IsOrganizationAdmin, IsOrganizationMember
+from src.organizations.services import OrganizationService
 from src.payment_gateway.subscription_engine.models import (
     Coupon,
     Customer,
@@ -61,6 +64,7 @@ class DashboardModelViewSet(ServiceBackedModelViewSet):
 
 class CustomerDashboardViewSet(DashboardModelViewSet):
     """Manage customers from the dashboard. View and update customer records for billing management."""
+
     serializer_class = CustomerSerializer
     service_class = CustomerService
 
@@ -70,6 +74,7 @@ class CustomerDashboardViewSet(DashboardModelViewSet):
 
 class PlanDashboardViewSet(DashboardModelViewSet):
     """Manage pricing plans from the dashboard. Create and configure plans for your products."""
+
     serializer_class = PlanSerializer
     service_class = PlanService
 
@@ -79,6 +84,7 @@ class PlanDashboardViewSet(DashboardModelViewSet):
 
 class SubscriptionDashboardViewSet(DashboardModelViewSet):
     """Manage subscriptions from the dashboard. View, cancel, reactivate, and change plans for customer subscriptions."""
+
     serializer_class = SubscriptionSerializer
     service_class = SubscriptionService
 
@@ -135,6 +141,7 @@ class InvoiceDashboardViewSet(
     viewsets.GenericViewSet,
 ):
     """View invoices from the dashboard. Read-only access to billing records with void action."""
+
     serializer_class = InvoiceSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -154,6 +161,7 @@ class InvoiceDashboardViewSet(
 
 class PaymentDashboardViewSet(viewsets.ReadOnlyModelViewSet):
     """View payment attempts from the dashboard. Read-only access to payment history and outcomes."""
+
     serializer_class = PaymentSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -165,6 +173,7 @@ class PaymentDashboardViewSet(viewsets.ReadOnlyModelViewSet):
 
 class DunningAttemptDashboardViewSet(viewsets.ReadOnlyModelViewSet):
     """View dunning retry attempts from the dashboard. Read-only access to payment recovery efforts."""
+
     serializer_class = DunningAttemptSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -176,6 +185,7 @@ class DunningAttemptDashboardViewSet(viewsets.ReadOnlyModelViewSet):
 
 class EntitlementDashboardViewSet(viewsets.ReadOnlyModelViewSet):
     """View feature entitlements from the dashboard. Read-only access to customer feature grants."""
+
     serializer_class = EntitlementSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -191,6 +201,7 @@ class WebhookEndpointDashboardViewSet(
     viewsets.GenericViewSet,
 ):
     """Manage webhook endpoints from the dashboard. Configure event notification destinations."""
+
     serializer_class = WebhookEndpointSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -224,6 +235,7 @@ class WebhookEndpointDashboardViewSet(
 
 class WebhookEventDashboardViewSet(viewsets.ReadOnlyModelViewSet):
     """View webhook event delivery history from the dashboard. Read-only access to event delivery status."""
+
     serializer_class = WebhookEventSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -233,6 +245,7 @@ class WebhookEventDashboardViewSet(viewsets.ReadOnlyModelViewSet):
 
 class CouponDashboardViewSet(DashboardModelViewSet):
     """Manage coupons from the dashboard. Create and manage promotional discount codes."""
+
     serializer_class = CouponSerializer
     service_class = CouponService
 
@@ -249,6 +262,7 @@ class CouponDashboardViewSet(DashboardModelViewSet):
 
 class AuditLogDashboardViewSet(viewsets.ReadOnlyModelViewSet):
     """View audit log trail from the dashboard. Read-only access to state change history for compliance."""
+
     serializer_class = AuditLogSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -309,3 +323,28 @@ class DashboardSummaryViewSet(viewsets.ViewSet):
                 "recent_payments": PaymentSerializer(recent_payments, many=True).data,
             }
         )
+
+
+class OrganizationSecurityDashboardViewSet(viewsets.GenericViewSet):
+    """Manage organization security settings: IP whitelist and webhook secret."""
+
+    serializer_class = OrganizationSecuritySerializer
+    permission_classes = [IsAuthenticated, IsOrganizationAdmin]
+
+    def list(self, request):
+        """Return current security settings (allowed_ips, webhook_secret)."""
+        org = request.organization
+        serializer = self.get_serializer(
+            {"allowed_ips": org.allowed_ips, "webhook_secret": org.webhook_secret}
+        )
+        return Response(serializer.data)
+
+    @action(detail=False, methods=["put"], url_path="allowed-ips")
+    def allowed_ips(self, request):
+        """Replace the entire IP allowlist."""
+        org = request.organization
+        service = OrganizationService(actor=request.user)
+        updated = service.set_allowed_ips(
+            org, allowlist=request.data.get("allowed_ips", [])
+        )
+        return Response({"allowed_ips": updated.allowed_ips})

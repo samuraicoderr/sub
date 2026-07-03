@@ -25,13 +25,21 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "slug",
             "is_active",
             "allowed_ips",
+            "webhook_secret",
             "settings",
             "retry_settings",
             "member_count",
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "retry_settings", "member_count", "created_at", "updated_at")
+        read_only_fields = (
+            "id",
+            "webhook_secret",
+            "retry_settings",
+            "member_count",
+            "created_at",
+            "updated_at",
+        )
 
     def get_retry_settings(self, obj):
         return obj.retry_settings
@@ -81,7 +89,15 @@ class OrganizationMembershipSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrganizationMembership
-        fields = ("id", "organization", "user", "user_email", "user_name", "role", "created_at")
+        fields = (
+            "id",
+            "organization",
+            "user",
+            "user_email",
+            "user_name",
+            "role",
+            "created_at",
+        )
         read_only_fields = ("id", "created_at", "user_email", "user_name")
 
     def get_user_name(self, obj):
@@ -89,7 +105,9 @@ class OrganizationMembershipSerializer(serializers.ModelSerializer):
 
 
 class OrganizationMembershipCreateSerializer(serializers.Serializer):
-    organization = serializers.PrimaryKeyRelatedField(queryset=Organization.objects.all())
+    organization = serializers.PrimaryKeyRelatedField(
+        queryset=Organization.objects.all()
+    )
     user = serializers.PrimaryKeyRelatedField(queryset=User.objects.all())
     role = serializers.ChoiceField(choices=OrganizationMembership.Role.choices)
 
@@ -100,7 +118,9 @@ class OrganizationMembershipUpdateSerializer(serializers.Serializer):
 
 class OrganizationInvitationSerializer(serializers.ModelSerializer):
     invited_by_email = serializers.EmailField(source="invited_by.email", read_only=True)
-    accepted_by_email = serializers.EmailField(source="accepted_by.email", read_only=True)
+    accepted_by_email = serializers.EmailField(
+        source="accepted_by.email", read_only=True
+    )
 
     class Meta:
         model = OrganizationInvitation
@@ -135,10 +155,14 @@ class OrganizationInvitationSerializer(serializers.ModelSerializer):
 
 
 class OrganizationInvitationCreateSerializer(serializers.Serializer):
-    organization = serializers.PrimaryKeyRelatedField(queryset=Organization.objects.all())
+    organization = serializers.PrimaryKeyRelatedField(
+        queryset=Organization.objects.all()
+    )
     invitee_email = serializers.EmailField()
     role = serializers.ChoiceField(choices=OrganizationMembership.Role.choices)
-    expires_in_days = serializers.IntegerField(required=False, min_value=1, max_value=90, default=7)
+    expires_in_days = serializers.IntegerField(
+        required=False, min_value=1, max_value=90, default=7
+    )
 
 
 class OrganizationInvitationAcceptSerializer(serializers.Serializer):
@@ -162,13 +186,25 @@ class OrganizationAPIKeySerializer(serializers.ModelSerializer):
             "raw_key",
             "created_at",
         )
-        read_only_fields = ("id", "key_prefix", "last4", "is_active", "revoked_at", "raw_key", "created_at")
+        read_only_fields = (
+            "id",
+            "key_prefix",
+            "last4",
+            "is_active",
+            "revoked_at",
+            "raw_key",
+            "created_at",
+        )
 
 
 class OrganizationAPIKeyCreateSerializer(serializers.Serializer):
-    organization = serializers.PrimaryKeyRelatedField(queryset=Organization.objects.all())
+    organization = serializers.PrimaryKeyRelatedField(
+        queryset=Organization.objects.all()
+    )
     name = serializers.CharField(max_length=255)
-    environment = serializers.ChoiceField(choices=OrganizationAPIKey.Environment.choices)
+    environment = serializers.ChoiceField(
+        choices=OrganizationAPIKey.Environment.choices
+    )
 
 
 class OrganizationAPIKeyUpdateSerializer(serializers.Serializer):
@@ -177,6 +213,7 @@ class OrganizationAPIKeyUpdateSerializer(serializers.Serializer):
 
 class MinOrganizationSerializer(serializers.ModelSerializer):
     """Minimal organization serializer for onboarding responses."""
+
     class Meta:
         model = Organization
         fields = ("id", "name", "slug", "is_active")
@@ -185,9 +222,26 @@ class MinOrganizationSerializer(serializers.ModelSerializer):
 
 class MinOrganizationInvitationSerializer(serializers.ModelSerializer):
     """Minimal invitation serializer for onboarding responses."""
+
     organization = MinOrganizationSerializer(read_only=True)
-    
+
     class Meta:
         model = OrganizationInvitation
-        fields = ("id", "organization", "invitee_email", "role", "status", "expires_at", "created_at")
-        read_only_fields = ("id", "organization", "invitee_email", "role", "status", "expires_at", "created_at")
+        fields = (
+            "id",
+            "organization",
+            "invitee_email",
+            "role",
+            "status",
+            "expires_at",
+            "created_at",
+        )
+        read_only_fields = (
+            "id",
+            "organization",
+            "invitee_email",
+            "role",
+            "status",
+            "expires_at",
+            "created_at",
+        )
