@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
-import { billingService } from "@/lib/api/services/BillingService";
+import { useInvoices } from "@/lib/api/query";
 import FrontendRoutes from "@/lib/api/FrontendRoutes";
-import type { Invoice } from "@/lib/api/types/billing.types";
 
 function formatCurrency(amount: number, currency = "NGN"): string {
   return new Intl.NumberFormat("en-NG", {
@@ -42,35 +40,11 @@ function StatusBadge({ status }: { status: string }) {
 
 export function InvoicesList() {
   const { activeOrganizationId } = useOrganization();
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!activeOrganizationId) return;
-
-    let cancelled = false;
-
-    async function loadInvoices() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const data = await billingService.listInvoices(activeOrganizationId!);
-        if (!cancelled) setInvoices(data);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load invoices");
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    }
-
-    void loadInvoices();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeOrganizationId]);
+  const {
+    data: invoices = [],
+    isLoading,
+    error,
+  } = useInvoices(activeOrganizationId);
 
   if (isLoading) {
     return (
@@ -83,7 +57,7 @@ export function InvoicesList() {
   if (error) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {error}
+        {error instanceof Error ? error.message : "Failed to load invoices"}
       </div>
     );
   }
@@ -92,7 +66,9 @@ export function InvoicesList() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Invoices</h1>
-        <p className="mt-1 text-sm text-slate-500">View and manage customer invoices.</p>
+        <p className="mt-1 text-sm text-slate-500">
+          View and manage customer invoices.
+        </p>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -119,7 +95,10 @@ export function InvoicesList() {
           <tbody className="divide-y divide-slate-200 bg-white">
             {invoices.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500">
+                <td
+                  colSpan={5}
+                  className="px-6 py-8 text-center text-sm text-slate-500"
+                >
                   No invoices found.
                 </td>
               </tr>
@@ -128,7 +107,9 @@ export function InvoicesList() {
               <tr key={invoice.id} className="hover:bg-slate-50">
                 <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">
                   <Link
-                    href={FrontendRoutes.dashboardRoutes.invoiceDetail(invoice.id)}
+                    href={FrontendRoutes.dashboardRoutes.invoiceDetail(
+                      invoice.id,
+                    )}
                     className="hover:underline"
                   >
                     {invoice.id.slice(-8).toUpperCase()}

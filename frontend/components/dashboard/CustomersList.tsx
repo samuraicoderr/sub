@@ -1,43 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
-import { billingService } from "@/lib/api/services/BillingService";
+import { useCustomers } from "@/lib/api/query";
 import FrontendRoutes from "@/lib/api/FrontendRoutes";
-import type { Customer } from "@/lib/api/types/billing.types";
 
 export function CustomersList() {
   const { activeOrganizationId } = useOrganization();
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!activeOrganizationId) return;
-
-    let cancelled = false;
-
-    async function loadCustomers() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const data = await billingService.listCustomers(activeOrganizationId!);
-        if (!cancelled) setCustomers(data);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load customers");
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    }
-
-    void loadCustomers();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeOrganizationId]);
+  const {
+    data: customers = [],
+    isLoading,
+    error,
+  } = useCustomers(activeOrganizationId);
 
   if (isLoading) {
     return (
@@ -50,7 +24,7 @@ export function CustomersList() {
   if (error) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {error}
+        {error instanceof Error ? error.message : "Failed to load customers"}
       </div>
     );
   }
@@ -102,7 +76,9 @@ export function CustomersList() {
               <tr key={customer.id} className="hover:bg-slate-50">
                 <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">
                   <Link
-                    href={FrontendRoutes.dashboardRoutes.customerDetail(customer.id)}
+                    href={FrontendRoutes.dashboardRoutes.customerDetail(
+                      customer.id,
+                    )}
                     className="hover:underline"
                   >
                     {customer.name}

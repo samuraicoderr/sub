@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
-import { billingService } from "@/lib/api/services/BillingService";
+import { useSubscriptions } from "@/lib/api/query";
 import FrontendRoutes from "@/lib/api/FrontendRoutes";
-import type { Subscription } from "@/lib/api/types/billing.types";
 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
@@ -37,35 +35,11 @@ function formatDate(dateString: string | null): string {
 
 export function SubscriptionsList() {
   const { activeOrganizationId } = useOrganization();
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!activeOrganizationId) return;
-
-    let cancelled = false;
-
-    async function loadSubscriptions() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const data = await billingService.listSubscriptions(activeOrganizationId!);
-        if (!cancelled) setSubscriptions(data);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load subscriptions");
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    }
-
-    void loadSubscriptions();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeOrganizationId]);
+  const {
+    data: subscriptions = [],
+    isLoading,
+    error,
+  } = useSubscriptions(activeOrganizationId);
 
   if (isLoading) {
     return (
@@ -78,7 +52,9 @@ export function SubscriptionsList() {
   if (error) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {error}
+        {error instanceof Error
+          ? error.message
+          : "Failed to load subscriptions"}
       </div>
     );
   }
@@ -87,7 +63,9 @@ export function SubscriptionsList() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Subscriptions</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">
+            Subscriptions
+          </h1>
           <p className="mt-1 text-sm text-slate-500">
             View and manage active and past subscriptions.
           </p>
@@ -133,7 +111,9 @@ export function SubscriptionsList() {
               <tr key={subscription.id} className="hover:bg-slate-50">
                 <td className="whitespace-nowrap px-6 py-4 text-sm">
                   <Link
-                    href={FrontendRoutes.dashboardRoutes.subscriptionDetail(subscription.id)}
+                    href={FrontendRoutes.dashboardRoutes.subscriptionDetail(
+                      subscription.id,
+                    )}
                     className="hover:underline"
                   >
                     <StatusBadge status={subscription.status} />

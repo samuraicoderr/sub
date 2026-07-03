@@ -3,7 +3,7 @@
  * Handles all HTTP requests with automatic token refresh and error handling
  */
 
-import { tokenManager, authUtils } from './auth/TokenManager';
+import { tokenManager, authUtils } from "./auth/TokenManager";
 
 // Types
 export interface ApiError {
@@ -13,8 +13,9 @@ export interface ApiError {
   details?: unknown;
 }
 
-export interface ApiRequestConfig<P = Record<string, string | number | boolean | undefined>>
-  extends RequestInit {
+export interface ApiRequestConfig<
+  P = Record<string, string | number | boolean | undefined>,
+> extends RequestInit {
   requiresAuth?: boolean;
   skipErrorHandler?: boolean;
   params?: P;
@@ -30,12 +31,11 @@ export interface ApiResponse<T = unknown> {
 
 // Configuration
 const API_CONFIG = {
-  BASE_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:9000/api/v1',
+  BASE_URL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:9000/api/v1",
   TIMEOUT: 30000, // 30 seconds
   MAX_RETRIES: 3,
   RETRY_DELAY: 1000,
 } as const;
-
 
 export interface ErrorWithCode {
   message: string;
@@ -58,13 +58,18 @@ export function isErrorWithCodeType(obj: unknown): obj is ErrorWithCode {
   );
 }
 
-
-
 class ApiClient {
   private baseURL: string;
   private onUnauthorized?: () => void;
-  private requestInterceptors: Array<(config: ApiRequestConfig<any>) => ApiRequestConfig<any> | Promise<ApiRequestConfig<any>>> = [];
-  private responseInterceptors: Array<(response: Response) => Response | Promise<Response>> = [];
+  private requestInterceptors: Array<
+    (
+      config: ApiRequestConfig<any>,
+    ) => ApiRequestConfig<any> | Promise<ApiRequestConfig<any>>
+  > = [];
+  private responseInterceptors: Array<
+    (response: Response) => Response | Promise<Response>
+  > = [];
+  private inFlightRequests = new Map<string, Promise<ApiResponse<any>>>();
 
   constructor(baseURL: string = API_CONFIG.BASE_URL) {
     this.baseURL = baseURL;
@@ -82,7 +87,9 @@ class ApiClient {
    * Add request interceptor
    */
   addRequestInterceptor(
-    interceptor: (config: ApiRequestConfig) => ApiRequestConfig | Promise<ApiRequestConfig>
+    interceptor: (
+      config: ApiRequestConfig,
+    ) => ApiRequestConfig | Promise<ApiRequestConfig>,
   ): void {
     this.requestInterceptors.push(interceptor);
   }
@@ -91,7 +98,7 @@ class ApiClient {
    * Add response interceptor
    */
   addResponseInterceptor(
-    interceptor: (response: Response) => Response | Promise<Response>
+    interceptor: (response: Response) => Response | Promise<Response>,
   ): void {
     this.responseInterceptors.push(interceptor);
   }
@@ -101,9 +108,9 @@ class ApiClient {
    */
   async get<T = unknown, P = Record<string, any>>(
     endpoint: string,
-    config?: ApiRequestConfig<P>
+    config?: ApiRequestConfig<P>,
   ): Promise<ApiResponse<T>> {
-    return this.request<T, P>(endpoint, { ...(config as any), method: 'GET' });
+    return this.request<T, P>(endpoint, { ...(config as any), method: "GET" });
   }
 
   /**
@@ -113,12 +120,12 @@ class ApiClient {
   async post<T = unknown, P = Record<string, any>>(
     endpoint: string,
     data?: unknown,
-    config?: ApiRequestConfig<P>
+    config?: ApiRequestConfig<P>,
   ): Promise<ApiResponse<T>> {
     const { body, isFormData } = this.serializeRequestBody(data);
     return this.request<T, P>(endpoint, {
       ...(config as any),
-      method: 'POST',
+      method: "POST",
       body,
       _isFormData: isFormData,
     });
@@ -130,12 +137,12 @@ class ApiClient {
   async put<T = unknown, P = Record<string, any>>(
     endpoint: string,
     data?: unknown,
-    config?: ApiRequestConfig<P>
+    config?: ApiRequestConfig<P>,
   ): Promise<ApiResponse<T>> {
     const { body, isFormData } = this.serializeRequestBody(data);
     return this.request<T, P>(endpoint, {
       ...(config as any),
-      method: 'PUT',
+      method: "PUT",
       body,
       _isFormData: isFormData,
     });
@@ -147,12 +154,12 @@ class ApiClient {
   async patch<T = unknown, P = Record<string, any>>(
     endpoint: string,
     data?: unknown,
-    config?: ApiRequestConfig<P>
+    config?: ApiRequestConfig<P>,
   ): Promise<ApiResponse<T>> {
     const { body, isFormData } = this.serializeRequestBody(data);
     return this.request<T, P>(endpoint, {
       ...(config as any),
-      method: 'PATCH',
+      method: "PATCH",
       body,
       _isFormData: isFormData,
     });
@@ -163,11 +170,11 @@ class ApiClient {
    */
   async delete<T = unknown, P = Record<string, any>>(
     endpoint: string,
-    config?: ApiRequestConfig<P>
+    config?: ApiRequestConfig<P>,
   ): Promise<ApiResponse<T>> {
     return this.request<T, P>(endpoint, {
       ...(config as any),
-      method: 'DELETE'
+      method: "DELETE",
     });
   }
 
@@ -176,7 +183,7 @@ class ApiClient {
    */
   private async request<T, P = Record<string, any>>(
     endpoint: string,
-    config: ApiRequestConfig<P> = {}
+    config: ApiRequestConfig<P> = {},
   ): Promise<ApiResponse<T>> {
     const {
       requiresAuth = true,
@@ -199,7 +206,11 @@ class ApiClient {
       const url = this.buildURLWithParams(endpoint, params);
 
       // Prepare headers
-      const headers = await this.prepareHeaders(config.headers, requiresAuth, _isFormData);
+      const headers = await this.prepareHeaders(
+        config.headers,
+        requiresAuth,
+        _isFormData,
+      );
 
       // Apply request interceptors
       let finalConfig: ApiRequestConfig = {
@@ -211,110 +222,119 @@ class ApiClient {
         finalConfig = await interceptor(finalConfig);
       }
 
+      // Deduplicate in-flight requests (prevents React StrictMode double-fires)
+      const dedupeKey = `${finalConfig.method || "GET"}|${url}|${typeof finalConfig.body === "string" ? finalConfig.body : ""}`;
+      const existing = this.inFlightRequests.get(dedupeKey);
+      if (existing) {
+        return existing as Promise<ApiResponse<T>>;
+      }
+
       // Create abort controller for timeout
       controller = new AbortController();
       timeoutId = setTimeout(() => controller?.abort(), timeout);
 
-      try {
-        // Make request
-        let response = await fetch(url, {
-          ...finalConfig,
-          signal: controller.signal,
-        });
+      let response = await fetch(url, {
+        ...finalConfig,
+        signal: controller.signal,
+      });
 
-        clearTimeout(timeoutId);
-        timeoutId = undefined;
+      clearTimeout(timeoutId);
+      timeoutId = undefined;
 
-        // Apply response interceptors
-        for (const interceptor of this.responseInterceptors) {
-          response = await interceptor(response);
-        }
+      // Apply response interceptors
+      for (const interceptor of this.responseInterceptors) {
+        response = await interceptor(response);
+      }
 
-        // Handle token expiration with single retry
-        if (!response.ok && response.status === 401) {
-          // Clone response to read body without consuming it
-          const clonedResponse = response.clone();
+      // Handle token expiration with single retry
+      if (!response.ok && response.status === 401) {
+        // Clone response to read body without consuming it
+        const clonedResponse = response.clone();
 
-          try {
-            const errorBody = await clonedResponse.json();
+        try {
+          const errorBody = await clonedResponse.json();
 
-            if (errorBody?.code === "TOKEN_EXPIRED" || errorBody?.error === "token_expired") {
-              // Prevent infinite retry loops
-              if ((config as any)._tokenRefreshAttempted) {
-                console.error('[ApiClient] Token refresh already attempted, failing request');
-                this.handleUnauthorized();
-                throw this.createError(
-                  'Authentication session expired. Please login again.',
-                  401,
-                  'TOKEN_EXPIRED'
-                );
-              }
-
-              console.log('[ApiClient] Token expired, attempting refresh...');
-
-              try {
-                await tokenManager.refreshAccessToken();
-
-                // Retry request with new token - mark as refresh attempted
-                return this.request<T, P>(endpoint, {
-                  ...config,
-                  _tokenRefreshAttempted: true,
-                  _retryCount: 0, // Reset retry count for token refresh
-                } as any);
-              } catch (refreshError) {
-                console.error('[ApiClient] Token refresh failed:', refreshError);
-                this.handleUnauthorized();
-                throw this.createError(
-                  'Authentication session expired. Please login again.',
-                  401,
-                  'TOKEN_EXPIRED'
-                );
-              }
+          if (
+            errorBody?.code === "TOKEN_EXPIRED" ||
+            errorBody?.error === "token_expired"
+          ) {
+            // Prevent infinite retry loops
+            if ((config as any)._tokenRefreshAttempted) {
+              console.error(
+                "[ApiClient] Token refresh already attempted, failing request",
+              );
+              this.handleUnauthorized();
+              throw this.createError(
+                "Authentication session expired. Please login again.",
+                401,
+                "TOKEN_EXPIRED",
+              );
             }
-          } catch (parseError) {
-            // If we can't parse the error body, continue with normal error handling
-            console.warn('[ApiClient] Could not parse 401 error body:', parseError);
+
+            console.log("[ApiClient] Token expired, attempting refresh...");
+
+            try {
+              await tokenManager.refreshAccessToken();
+
+              // Retry request with new token - mark as refresh attempted
+              return this.request<T, P>(endpoint, {
+                ...config,
+                _tokenRefreshAttempted: true,
+                _retryCount: 0, // Reset retry count for token refresh
+              } as any);
+            } catch (refreshError) {
+              console.error("[ApiClient] Token refresh failed:", refreshError);
+              this.handleUnauthorized();
+              throw this.createError(
+                "Authentication session expired. Please login again.",
+                401,
+                "TOKEN_EXPIRED",
+              );
+            }
           }
-        }
-
-        // Handle retryable errors (network issues, 5xx, rate limits)
-        if (!response.ok && this.isRetryableError(response.status)) {
-          if (retryCount < maxRetries) {
-            const delay = this.calculateRetryDelay(retryCount);
-            console.warn(
-              `[ApiClient] Request failed with status ${response.status}, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`
-            );
-
-            await this.sleep(delay);
-
-            return this.request<T, P>(endpoint, {
-              ...config,
-              _retryCount: retryCount + 1,
-            } as any);
-          } else {
-            console.error(`[ApiClient] Max retries (${maxRetries}) reached for ${endpoint}`);
-          }
-        }
-
-        // Handle non-retryable error status codes
-        if (!response.ok) {
-          throw await this.handleErrorResponse(response, skipErrorHandler);
-        }
-
-        // Parse response
-        const data = await this.parseResponse<T>(response);
-
-        return {
-          data,
-          status: response.status,
-          headers: response.headers,
-        };
-      } finally {
-        // Ensure timeout is always cleared
-        if (timeoutId !== undefined) {
-          clearTimeout(timeoutId);
+        } catch (parseError) {
+          // If we can't parse the error body, continue with normal error handling
+          console.warn(
+            "[ApiClient] Could not parse 401 error body:",
+            parseError,
+          );
         }
       }
+
+      // Handle retryable errors (network issues, 5xx, rate limits)
+      if (!response.ok && this.isRetryableError(response.status)) {
+        if (retryCount < maxRetries) {
+          const delay = this.calculateRetryDelay(retryCount);
+          console.warn(
+            `[ApiClient] Request failed with status ${response.status}, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`,
+          );
+
+          await this.sleep(delay);
+
+          return this.request<T, P>(endpoint, {
+            ...config,
+            _retryCount: retryCount + 1,
+          } as any);
+        } else {
+          console.error(
+            `[ApiClient] Max retries (${maxRetries}) reached for ${endpoint}`,
+          );
+        }
+      }
+
+      // Handle non-retryable error status codes
+      if (!response.ok) {
+        throw await this.handleErrorResponse(response, skipErrorHandler);
+      }
+
+      // Parse response
+      const data = await this.parseResponse<T>(response);
+
+      return {
+        data,
+        status: response.status,
+        headers: response.headers,
+      };
     } catch (error) {
       // Clean up timeout on error
       if (timeoutId !== undefined) {
@@ -322,12 +342,12 @@ class ApiClient {
       }
 
       // Handle timeout errors
-      if (error instanceof Error && error.name === 'AbortError') {
+      if (error instanceof Error && error.name === "AbortError") {
         // Retry on timeout if retries available
         if (retryCount < maxRetries) {
           const delay = this.calculateRetryDelay(retryCount);
           console.warn(
-            `[ApiClient] Request timeout, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`
+            `[ApiClient] Request timeout, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`,
           );
 
           await this.sleep(delay);
@@ -339,19 +359,19 @@ class ApiClient {
         }
 
         throw this.createError(
-          'Request timeout - server did not respond in time',
+          "Request timeout - server did not respond in time",
           408,
-          'REQUEST_TIMEOUT'
+          "REQUEST_TIMEOUT",
         );
       }
 
       // Handle network errors
-      if (error instanceof TypeError && error.message.includes('fetch')) {
+      if (error instanceof TypeError && error.message.includes("fetch")) {
         // Retry on network errors if retries available
         if (retryCount < maxRetries) {
           const delay = this.calculateRetryDelay(retryCount);
           console.warn(
-            `[ApiClient] Network error, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`
+            `[ApiClient] Network error, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`,
           );
 
           await this.sleep(delay);
@@ -363,14 +383,22 @@ class ApiClient {
         }
 
         throw this.createError(
-          'Network error - please check your connection',
+          "Network error - please check your connection",
           0,
-          'NETWORK_ERROR',
-          error
+          "NETWORK_ERROR",
+          error,
         );
       }
 
       throw this.handleRequestError(error, skipErrorHandler);
+    } finally {
+      // Ensure timeout is always cleared
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
+      // Always remove from dedupe map so retries/failures don't block future identical calls
+      const dedupeKey = `${fetchConfig.method || "GET"}|${this.buildURLWithParams(endpoint, params)}|${typeof fetchConfig.body === "string" ? fetchConfig.body : ""}`;
+      this.inFlightRequests.delete(dedupeKey);
     }
   }
 
@@ -384,7 +412,7 @@ class ApiClient {
       status === 500 || // Internal Server Error
       status === 502 || // Bad Gateway
       status === 503 || // Service Unavailable
-      status === 504    // Gateway Timeout
+      status === 504 // Gateway Timeout
     );
   }
 
@@ -406,7 +434,7 @@ class ApiClient {
    * Sleep helper for retry delays
    */
   private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   private serializeParams(params: Record<string, any> | undefined): string {
@@ -422,22 +450,27 @@ class ApiClient {
       // arrays -> repeat key for each item
       if (Array.isArray(val)) {
         for (const v of val) {
-          parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`);
+          parts.push(
+            `${encodeURIComponent(key)}=${encodeURIComponent(String(v))}`,
+          );
         }
         continue;
       }
 
       // booleans/numbers/dates -> string
       if (val instanceof Date) {
-        parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(val.toISOString())}`);
+        parts.push(
+          `${encodeURIComponent(key)}=${encodeURIComponent(val.toISOString())}`,
+        );
       } else {
-        parts.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(val))}`);
+        parts.push(
+          `${encodeURIComponent(key)}=${encodeURIComponent(String(val))}`,
+        );
       }
     }
 
     return parts.length ? `?${parts.join("&")}` : "";
   }
-
 
   /**
    * Build full URL
@@ -447,25 +480,30 @@ class ApiClient {
     if (/^https?:\/\//i.test(endpoint)) {
       return endpoint;
     }
-    if (endpoint.startsWith('/')) {
+    if (endpoint.startsWith("/")) {
       const base = new URL(this.baseURL);
       return new URL(endpoint, `${base.protocol}//${base.host}`).toString();
     }
     // Remove leading slash from endpoint if present
-    const cleanEndpoint = endpoint.startsWith('/') ? endpoint.slice(1) : endpoint;
+    const cleanEndpoint = endpoint.startsWith("/")
+      ? endpoint.slice(1)
+      : endpoint;
 
     // Remove trailing slash from baseURL if present
-    const cleanBaseURL = this.baseURL.endsWith('/')
+    const cleanBaseURL = this.baseURL.endsWith("/")
       ? this.baseURL.slice(0, -1)
       : this.baseURL;
 
     return `${cleanBaseURL}/${cleanEndpoint}`;
   }
 
-  private buildURLWithParams(endpoint: string, params?: Record<string, any>): string {
-    if (!endpoint){
+  private buildURLWithParams(
+    endpoint: string,
+    params?: Record<string, any>,
+  ): string {
+    if (!endpoint) {
       throw Error(
-        `buildURLWithParams(endpoint=${endpoint}, params=${JSON.stringify(params)}): called with empty endpoint, like wtf bro`
+        `buildURLWithParams(endpoint=${endpoint}, params=${JSON.stringify(params)}): called with empty endpoint, like wtf bro`,
       );
     }
     const base = this.buildURL(endpoint);
@@ -476,7 +514,6 @@ class ApiClient {
   setBaseURL(url: string): void {
     this.baseURL = url;
   }
-
 
   /**
    * Prepare request headers
@@ -490,28 +527,36 @@ class ApiClient {
 
     if (isFormData) {
       // Let browser set multipart boundary automatically.
-      headers.delete('Content-Type');
-    } else if (!headers.has('Content-Type')) {
+      headers.delete("Content-Type");
+    } else if (!headers.has("Content-Type")) {
       // Set default content type if not already set.
-      headers.set('Content-Type', 'application/json');
+      headers.set("Content-Type", "application/json");
+    }
+
+    // Tell DRF to skip BrowsableAPIRenderer overhead in local dev
+    if (!headers.has("Accept")) {
+      headers.set("Accept", "application/json");
     }
 
     // Add authorization header if required
     if (requiresAuth) {
       const authHeader = await authUtils.getAuthHeader();
-      if ('Authorization' in authHeader) {
-        headers.set('Authorization', authHeader.Authorization);
+      if ("Authorization" in authHeader) {
+        headers.set("Authorization", authHeader.Authorization);
       }
     }
 
     return headers;
   }
 
-  private serializeRequestBody(data?: unknown): { body?: BodyInit; isFormData: boolean } {
+  private serializeRequestBody(data?: unknown): {
+    body?: BodyInit;
+    isFormData: boolean;
+  } {
     if (data === undefined || data === null) {
       return { body: undefined, isFormData: false };
     }
-    if (typeof FormData !== 'undefined' && data instanceof FormData) {
+    if (typeof FormData !== "undefined" && data instanceof FormData) {
       return { body: data, isFormData: true };
     }
     return { body: JSON.stringify(data), isFormData: false };
@@ -521,7 +566,7 @@ class ApiClient {
    * Parse response data
    */
   private async parseResponse<T>(response: Response): Promise<T> {
-    const contentType = response.headers.get('content-type');
+    const contentType = response.headers.get("content-type");
 
     // Handle empty responses
     if (response.status === 204 || !contentType) {
@@ -529,12 +574,12 @@ class ApiClient {
     }
 
     // Parse JSON
-    if (contentType?.includes('application/json')) {
+    if (contentType?.includes("application/json")) {
       return response.json();
     }
 
     // Parse text
-    if (contentType?.includes('text/')) {
+    if (contentType?.includes("text/")) {
       return response.text() as T;
     }
 
@@ -547,31 +592,50 @@ class ApiClient {
    */
   private async handleErrorResponse(
     response: Response,
-    skipHandler: boolean
+    skipHandler: boolean,
   ): Promise<ApiError> {
     let errorMessage = `Request failed with status ${response.status}`;
     let errorDetails: unknown;
 
     try {
-      const contentType = response.headers.get('content-type');
-      if (contentType?.includes('application/json')) {
+      const contentType = response.headers.get("content-type");
+      if (contentType?.includes("application/json")) {
         errorDetails = await response.json();
-        errorMessage = (errorDetails as { message?: string; detail?: string, error?: string }).message
-          || (errorDetails as { message?: string; detail?: string, error?: string }).detail
-          || (errorDetails as { message?: string; detail?: string, error?: string }).error
-          || errorMessage;
+        errorMessage =
+          (
+            errorDetails as {
+              message?: string;
+              detail?: string;
+              error?: string;
+            }
+          ).message ||
+          (
+            errorDetails as {
+              message?: string;
+              detail?: string;
+              error?: string;
+            }
+          ).detail ||
+          (
+            errorDetails as {
+              message?: string;
+              detail?: string;
+              error?: string;
+            }
+          ).error ||
+          errorMessage;
       } else {
-        errorMessage = await response.text() || errorMessage;
+        errorMessage = (await response.text()) || errorMessage;
       }
     } catch (parseError) {
-      console.error('[ApiClient] Failed to parse error response:', parseError);
+      console.error("[ApiClient] Failed to parse error response:", parseError);
     }
 
     const error = this.createError(
       errorMessage,
       response.status,
       this.getErrorCode(response.status),
-      errorDetails
+      errorDetails,
     );
 
     if (!skipHandler) {
@@ -590,10 +654,12 @@ class ApiClient {
     }
 
     const apiError = this.createError(
-      error instanceof Error ? error.message : 'A frontend error occurred before a request could be made',
+      error instanceof Error
+        ? error.message
+        : "A frontend error occurred before a request could be made",
       0,
-      'FRONTEND_APPLICATION_ERROR',
-      error
+      "FRONTEND_APPLICATION_ERROR",
+      error,
     );
 
     if (!skipHandler) {
@@ -610,7 +676,7 @@ class ApiClient {
     message: string,
     status: number,
     code?: string,
-    details?: unknown
+    details?: unknown,
   ): ApiError {
     return {
       message,
@@ -625,10 +691,10 @@ class ApiClient {
    */
   private isApiError(error: unknown): error is ApiError {
     return (
-      typeof error === 'object' &&
+      typeof error === "object" &&
       error !== null &&
-      'message' in error &&
-      'status' in error
+      "message" in error &&
+      "status" in error
     );
   }
 
@@ -637,25 +703,25 @@ class ApiClient {
    */
   private getErrorCode(status: number): string {
     const codes: Record<number, string> = {
-      400: 'BAD_REQUEST',
-      401: 'UNAUTHORIZED',
-      403: 'FORBIDDEN',
-      404: 'NOT_FOUND',
-      409: 'CONFLICT',
-      422: 'VALIDATION_ERROR',
-      429: 'RATE_LIMIT_EXCEEDED',
-      500: 'INTERNAL_SERVER_ERROR',
-      502: 'BAD_GATEWAY',
-      503: 'SERVICE_UNAVAILABLE',
+      400: "BAD_REQUEST",
+      401: "UNAUTHORIZED",
+      403: "FORBIDDEN",
+      404: "NOT_FOUND",
+      409: "CONFLICT",
+      422: "VALIDATION_ERROR",
+      429: "RATE_LIMIT_EXCEEDED",
+      500: "INTERNAL_SERVER_ERROR",
+      502: "BAD_GATEWAY",
+      503: "SERVICE_UNAVAILABLE",
     };
-    return codes[status] || 'UNKNOWN_ERROR';
+    return codes[status] || "UNKNOWN_ERROR";
   }
 
   /**
    * Log error
    */
   private logError(error: ApiError): void {
-    console.error('[ApiClient] Request failed:', {
+    console.error("[ApiClient] Request failed:", {
       message: error.message,
       status: error.status,
       code: error.code,
@@ -690,21 +756,33 @@ export const configureApiClient = (config: {
   }
 };
 
-
 // Export convenience methods
 export const api = {
-  get: <T, P = Record<string, any>>(endpoint: string, config?: ApiRequestConfig<P>) =>
-    apiClient.get<T, P>(endpoint, config),
+  get: <T, P = Record<string, any>>(
+    endpoint: string,
+    config?: ApiRequestConfig<P>,
+  ) => apiClient.get<T, P>(endpoint, config),
 
-  post: <T, P = Record<string, any>>(endpoint: string, data?: unknown, config?: ApiRequestConfig<P>) =>
-    apiClient.post<T, P>(endpoint, data, config),
+  post: <T, P = Record<string, any>>(
+    endpoint: string,
+    data?: unknown,
+    config?: ApiRequestConfig<P>,
+  ) => apiClient.post<T, P>(endpoint, data, config),
 
-  put: <T, P = Record<string, any>>(endpoint: string, data?: unknown, config?: ApiRequestConfig<P>) =>
-    apiClient.put<T, P>(endpoint, data, config),
+  put: <T, P = Record<string, any>>(
+    endpoint: string,
+    data?: unknown,
+    config?: ApiRequestConfig<P>,
+  ) => apiClient.put<T, P>(endpoint, data, config),
 
-  patch: <T, P = Record<string, any>>(endpoint: string, data?: unknown, config?: ApiRequestConfig<P>) =>
-    apiClient.patch<T, P>(endpoint, data, config),
+  patch: <T, P = Record<string, any>>(
+    endpoint: string,
+    data?: unknown,
+    config?: ApiRequestConfig<P>,
+  ) => apiClient.patch<T, P>(endpoint, data, config),
 
-  delete: <T, P = Record<string, any>>(endpoint: string, config?: ApiRequestConfig<P>) =>
-    apiClient.delete<T, P>(endpoint, config),
+  delete: <T, P = Record<string, any>>(
+    endpoint: string,
+    config?: ApiRequestConfig<P>,
+  ) => apiClient.delete<T, P>(endpoint, config),
 };

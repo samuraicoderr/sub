@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AlertTriangle, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { organizationService } from "@/lib/api/services/OrganizationService";
+import { useApiKeys } from "@/lib/api/query";
 import type { OrganizationAPIKey } from "@/lib/api/types/organizations.types";
 import { KeyRevealModal } from "@/components/dashboard/api-keys/KeyRevealModal";
 import { ConfirmModal } from "@/components/dashboard/api-keys/ConfirmModal";
@@ -51,8 +53,12 @@ function StatusBadge({
 
 export default function ApiKeysPage() {
   const { activeOrganizationId, isAdmin } = useOrganization();
-  const [apiKeys, setApiKeys] = useState<OrganizationAPIKey[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const qc = useQueryClient();
+  const {
+    data: apiKeys = [],
+    isLoading,
+    error: loadError,
+  } = useApiKeys(!!activeOrganizationId);
   const [error, setError] = useState<string | null>(null);
 
   // Create form
@@ -82,24 +88,6 @@ export default function ApiKeysPage() {
   const [editingName, setEditingName] = useState("");
   const [isSavingName, setIsSavingName] = useState(false);
 
-  const loadKeys = useCallback(async () => {
-    if (!activeOrganizationId) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      const data = await organizationService.listApiKeys();
-      setApiKeys(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load API keys.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [activeOrganizationId]);
-
-  useEffect(() => {
-    void loadKeys();
-  }, [loadKeys]);
-
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault();
     if (!activeOrganizationId) return;
@@ -113,7 +101,7 @@ export default function ApiKeysPage() {
         name: createName.trim(),
         environment: createEnv,
       });
-      setApiKeys((prev) => [created, ...prev]);
+      await qc.invalidateQueries({ queryKey: ["api-keys"] });
       setCreateName("");
       setCreateEnv("live");
       if (created.raw_key) {
@@ -143,17 +131,7 @@ export default function ApiKeysPage() {
         setConfirmModal(null);
         try {
           await organizationService.deleteApiKey(key.id);
-          setApiKeys((prev) =>
-            prev.map((k) =>
-              k.id === key.id
-                ? {
-                    ...k,
-                    is_active: false,
-                    revoked_at: new Date().toISOString(),
-                  }
-                : k,
-            ),
-          );
+          await qc.invalidateQueries({ queryKey: ["api-keys"] });
         } catch (err) {
           setError(
             err instanceof Error ? err.message : "Could not revoke key.",
@@ -174,9 +152,7 @@ export default function ApiKeysPage() {
         setConfirmModal(null);
         try {
           const rotated = await organizationService.rotateApiKey(key.id);
-          setApiKeys((prev) =>
-            prev.map((k) => (k.id === key.id ? rotated : k)),
-          );
+          await qc.invalidateQueries({ queryKey: ["api-keys"] });
           if (rotated.raw_key) {
             setRevealModal({
               open: true,
@@ -200,10 +176,10 @@ export default function ApiKeysPage() {
     }
     setIsSavingName(true);
     try {
-      const updated = await organizationService.updateApiKey(keyId, {
+      await organizationService.updateApiKey(keyId, {
         name: editingName.trim(),
       });
-      setApiKeys((prev) => prev.map((k) => (k.id === keyId ? updated : k)));
+      await qc.invalidateQueries({ queryKey: ["api-keys"] });
       setEditingId(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update name.");
@@ -237,7 +213,7 @@ export default function ApiKeysPage() {
   const liveKeys = apiKeys.filter((k) => k.environment === "live");
   const sandboxKeys = apiKeys.filter((k) => k.environment === "sandbox");
 
-  if (!activeOrganizationId && isLoading) {
+  if (isLoading) {
     return (
       <div className="space-y-6">
         <div>
@@ -262,9 +238,9 @@ export default function ApiKeysPage() {
         </p>
       </div>
 
-      {error && (
+      {(loadError || error) && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
+          {loadError instanceof Error ? loadError.message : error}
         </div>
       )}
 

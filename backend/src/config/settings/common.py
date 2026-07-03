@@ -262,7 +262,7 @@ if SENTRY_DSN:
         integrations=[DjangoIntegration()],
         environment="development" if DEBUG else "production",
         send_default_pii=True,
-        traces_sample_rate=0.2 if not DEBUG else 1.0,
+        traces_sample_rate=0.0 if DEBUG else 0.2,
     )
 
 

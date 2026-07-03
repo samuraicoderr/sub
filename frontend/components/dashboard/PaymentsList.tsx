@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
-import { billingService } from "@/lib/api/services/BillingService";
-import type { Payment } from "@/lib/api/types/billing.types";
+import { usePayments } from "@/lib/api/query";
 
 function formatCurrency(amount: number, currency = "NGN"): string {
   return new Intl.NumberFormat("en-NG", {
@@ -38,35 +36,11 @@ function StatusBadge({ status }: { status: string }) {
 
 export function PaymentsList() {
   const { activeOrganizationId } = useOrganization();
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!activeOrganizationId) return;
-
-    let cancelled = false;
-
-    async function loadPayments() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const data = await billingService.listPayments(activeOrganizationId!);
-        if (!cancelled) setPayments(data);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load payments");
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    }
-
-    void loadPayments();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeOrganizationId]);
+  const {
+    data: payments = [],
+    isLoading,
+    error,
+  } = usePayments(activeOrganizationId);
 
   if (isLoading) {
     return (
@@ -79,7 +53,7 @@ export function PaymentsList() {
   if (error) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {error}
+        {error instanceof Error ? error.message : "Failed to load payments"}
       </div>
     );
   }
@@ -88,7 +62,9 @@ export function PaymentsList() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Payments</h1>
-        <p className="mt-1 text-sm text-slate-500">Track payment transactions.</p>
+        <p className="mt-1 text-sm text-slate-500">
+          Track payment transactions.
+        </p>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -115,7 +91,10 @@ export function PaymentsList() {
           <tbody className="divide-y divide-slate-200 bg-white">
             {payments.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500">
+                <td
+                  colSpan={5}
+                  className="px-6 py-8 text-center text-sm text-slate-500"
+                >
                   No payments found.
                 </td>
               </tr>

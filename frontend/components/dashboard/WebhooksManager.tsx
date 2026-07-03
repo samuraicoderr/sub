@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Copy, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { organizationService } from "@/lib/api/services/OrganizationService";
 import { billingService } from "@/lib/api/services/BillingService";
+import { useWebhookEndpoints } from "@/lib/api/query";
 import type { WebhookEndpoint } from "@/lib/api/types/billing.types";
 import { ConfirmModal } from "./api-keys/ConfirmModal";
 
@@ -23,8 +25,12 @@ function maskWebhookSecret(_secret: string): string {
 export function WebhooksManager() {
   const { activeOrganization, activeOrganizationId, isAdmin, refresh } =
     useOrganization();
-  const [endpoints, setEndpoints] = useState<WebhookEndpoint[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const qc = useQueryClient();
+  const {
+    data: endpoints = [],
+    isLoading,
+    error: loadError,
+  } = useWebhookEndpoints(activeOrganizationId);
   const [error, setError] = useState<string | null>(null);
   const [url, setUrl] = useState("");
   const [description, setDescription] = useState("");
@@ -40,36 +46,6 @@ export function WebhooksManager() {
 
   const webhookSecret = activeOrganization?.webhook_secret;
 
-  useEffect(() => {
-    if (!activeOrganizationId) return;
-
-    let cancelled = false;
-
-    async function loadEndpoints() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const data = await billingService.listWebhookEndpoints(
-          activeOrganizationId!,
-        );
-        if (!cancelled) setEndpoints(data);
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Failed to load webhooks",
-          );
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    }
-
-    void loadEndpoints();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeOrganizationId]);
-
   async function handleCreate(event: React.FormEvent) {
     event.preventDefault();
     if (!activeOrganizationId) return;
@@ -77,14 +53,13 @@ export function WebhooksManager() {
     setIsSubmitting(true);
     setError(null);
     try {
-      const created = await billingService.createWebhookEndpoint(
-        activeOrganizationId,
-        {
-          url,
-          description,
-        },
-      );
-      setEndpoints((prev) => [created, ...prev]);
+      await billingService.createWebhookEndpoint(activeOrganizationId, {
+        url,
+        description,
+      });
+      await qc.invalidateQueries({
+        queryKey: ["webhooks", activeOrganizationId],
+      });
       setUrl("");
       setDescription("");
     } catch (err) {
@@ -102,7 +77,9 @@ export function WebhooksManager() {
 
     try {
       await billingService.deleteWebhookEndpoint(activeOrganizationId, id);
-      setEndpoints((prev) => prev.filter((endpoint) => endpoint.id !== id));
+      await qc.invalidateQueries({
+        queryKey: ["webhooks", activeOrganizationId],
+      });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not delete webhook.",
@@ -158,9 +135,9 @@ export function WebhooksManager() {
         </p>
       </div>
 
-      {error && (
+      {(loadError || error) && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
+          {loadError instanceof Error ? loadError.message : error}
         </div>
       )}
 
