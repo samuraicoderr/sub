@@ -46,15 +46,18 @@ export const BackendRoutes = {
 
   // ── OAuth (OAuthViewSet) ───────────────────────────────────
   oauthGetProviders: `${API_VERSION}/oauth/get_providers/`,
-  oauthAuthorizeCode: (provider: string) => `${API_VERSION}/oauth/${provider}/login-or-register/`,
-  oauthLoginOrRegister: (provider: string) => `${API_VERSION}/oauth/${provider}/login-or-register/`,
+  oauthAuthorizeCode: (provider: string) =>
+    `${API_VERSION}/oauth/${provider}/login-or-register/`,
+  oauthLoginOrRegister: (provider: string) =>
+    `${API_VERSION}/oauth/${provider}/login-or-register/`,
 
   // ── Organizations (OrganizationViewSet) ────────────────────
   organizations: {
     base: `${API_VERSION}/organizations/`,
     detail: (id: string) => `${API_VERSION}/organizations/${id}/`,
     mine: `${API_VERSION}/organizations/mine/`,
-    rotateWebhookSecret: (id: string) => `${API_VERSION}/organizations/${id}/rotate_webhook_secret/`,
+    rotateWebhookSecret: (id: string) =>
+      `${API_VERSION}/organizations/${id}/rotate_webhook_secret/`,
   },
 
   // ── Org Memberships (OrganizationMembershipViewSet) ────────
@@ -68,50 +71,63 @@ export const BackendRoutes = {
     base: `${API_VERSION}/organization-invitations/`,
     detail: (id: string) => `${API_VERSION}/organization-invitations/${id}/`,
     accept: `${API_VERSION}/organization-invitations/accept/`,
-    resend: (id: string) => `${API_VERSION}/organization-invitations/${id}/resend/`,
+    resend: (id: string) =>
+      `${API_VERSION}/organization-invitations/${id}/resend/`,
   },
 
   // ── Org API Keys (OrganizationAPIKeyViewSet) ───────────────
   orgApiKeys: {
     base: `${API_VERSION}/organization-api-keys/`,
     detail: (id: string) => `${API_VERSION}/organization-api-keys/${id}/`,
-    rotate: (id: string) => `${API_VERSION}/organization-api-keys/${id}/rotate/`,
+    rotate: (id: string) =>
+      `${API_VERSION}/organization-api-keys/${id}/rotate/`,
   },
 
-  // ── Dashboard billing entities (session auth, ?organization=)┬
+  // ── Developer Dashboard (session auth, mounted at /api/v1/dashboard/)─
+  // The internal Next.js dashboard frontend only ever talks to this surface.
+  // The developer_api surface (at /api/v1/) is for downstream developers' apps
+  // and uses API-key auth — never use it from the dashboard frontend.
   dashboard: {
-    summary: `${API_VERSION}/summary/`,
-    customers: `${API_VERSION}/customers/`,
-    customer: (id: string) => `${API_VERSION}/customers/${id}/`,
-    plans: `${API_VERSION}/plans/`,
-    plan: (id: string) => `${API_VERSION}/plans/${id}/`,
-    subscriptions: `${API_VERSION}/subscriptions/`,
-    subscription: (id: string) => `${API_VERSION}/subscriptions/${id}/`,
-    subscriptionCancel: (id: string) => `${API_VERSION}/subscriptions/${id}/cancel/`,
-    subscriptionReactivate: (id: string) => `${API_VERSION}/subscriptions/${id}/reactivate/`,
-    subscriptionChangePlan: (id: string) => `${API_VERSION}/subscriptions/${id}/change_plan/`,
-    invoices: `${API_VERSION}/invoices/`,
-    invoice: (id: string) => `${API_VERSION}/invoices/${id}/`,
-    invoiceVoid: (id: string) => `${API_VERSION}/invoices/${id}/void/`,
-    payments: `${API_VERSION}/payments/`,
-    payment: (id: string) => `${API_VERSION}/payments/${id}/`,
-    dunningAttempts: `${API_VERSION}/dunning-attempts/`,
-    dunningAttempt: (id: string) => `${API_VERSION}/dunning-attempts/${id}/`,
+    summary: `${API_VERSION}/dashboard/summary/`,
+    customers: `${API_VERSION}/dashboard/customers/`,
+    customer: (id: string) => `${API_VERSION}/dashboard/customers/${id}/`,
+    plans: `${API_VERSION}/dashboard/plans/`,
+    plan: (id: string) => `${API_VERSION}/dashboard/plans/${id}/`,
+    subscriptions: `${API_VERSION}/dashboard/subscriptions/`,
+    subscription: (id: string) =>
+      `${API_VERSION}/dashboard/subscriptions/${id}/`,
+    subscriptionCancel: (id: string) =>
+      `${API_VERSION}/dashboard/subscriptions/${id}/cancel/`,
+    subscriptionReactivate: (id: string) =>
+      `${API_VERSION}/dashboard/subscriptions/${id}/reactivate/`,
+    subscriptionChangePlan: (id: string) =>
+      `${API_VERSION}/dashboard/subscriptions/${id}/change-plan/`,
+    invoices: `${API_VERSION}/dashboard/invoices/`,
+    invoice: (id: string) => `${API_VERSION}/dashboard/invoices/${id}/`,
+    invoiceVoid: (id: string) =>
+      `${API_VERSION}/dashboard/invoices/${id}/void/`,
+    payments: `${API_VERSION}/dashboard/payments/`,
+    payment: (id: string) => `${API_VERSION}/dashboard/payments/${id}/`,
+    dunningAttempts: `${API_VERSION}/dashboard/dunning-attempts/`,
+    dunningAttempt: (id: string) =>
+      `${API_VERSION}/dashboard/dunning-attempts/${id}/`,
     webhooks: {
-      endpoints: `${API_VERSION}/webhooks/endpoints/`,
-      endpoint: (id: string) => `${API_VERSION}/webhooks/endpoints/${id}/`,
-      events: `${API_VERSION}/webhooks/events/`,
-      event: (id: string) => `${API_VERSION}/webhooks/events/${id}/`,
+      endpoints: `${API_VERSION}/dashboard/webhooks/endpoints/`,
+      endpoint: (id: string) =>
+        `${API_VERSION}/dashboard/webhooks/endpoints/${id}/`,
+      events: `${API_VERSION}/dashboard/webhooks/events/`,
+      event: (id: string) => `${API_VERSION}/dashboard/webhooks/events/${id}/`,
     },
-    auditLogs: `${API_VERSION}/audit-logs/`,
-    coupons: `${API_VERSION}/coupons/`,
-    coupon: (id: string) => `${API_VERSION}/coupons/${id}/`,
+    auditLogs: `${API_VERSION}/dashboard/audit-logs/`,
+    coupons: `${API_VERSION}/dashboard/coupons/`,
+    coupon: (id: string) => `${API_VERSION}/dashboard/coupons/${id}/`,
   },
 
   // ── Notifications (NotificationViewSet) ────────────────────
   notifications: `${API_VERSION}/notifications/`,
   notificationsUnreadCount: `${API_VERSION}/notifications/unread-count/`,
-  notificationMarkRead: (id: string) => `${API_VERSION}/notifications/${id}/read/`,
+  notificationMarkRead: (id: string) =>
+    `${API_VERSION}/notifications/${id}/read/`,
   notificationsMarkAllRead: `${API_VERSION}/notifications/mark-all-read/`,
 
   // ── Top-level aliases (used by service files) ──────────────

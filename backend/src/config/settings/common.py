@@ -1,13 +1,13 @@
-from asyncio.log import logger
 import os
-from sys import monitoring
-import sentry_sdk
-
-from sentry_sdk.integrations.django import DjangoIntegration
+from asyncio.log import logger
 from os.path import join
-from ._utils import env
-from ._errors import SettingsError
+from sys import monitoring
 
+import sentry_sdk
+from sentry_sdk.integrations.django import DjangoIntegration
+
+from ._errors import SettingsError
+from ._utils import env
 
 # ============================================================
 # BASE CONFIG
@@ -27,6 +27,17 @@ SITE_URL = f"https://{SITE_DOMAIN}/"
 
 FRONTEND_DOMAIN = os.getenv("FRONTEND_DOMAIN", "THEAPPFRONTEND.com")
 FRONTEND_SERVER = f"https://{FRONTEND_DOMAIN}"
+
+# ============================================================
+# PLATFORM SURFACE
+# ============================================================
+# Controls which public-facing endpoint groups are mounted in urls.py.
+#   DEVELOPER_API       — only the API-key-authenticated developer_api surface
+#   DEVELOPER_DASHBOARD — only the session-authenticated developer_dashboard surface
+#   ALL                 — both surfaces (default for local dev)
+# Used to deploy the same codebase as two separate replicas: one for downstream
+# developers consuming the API, one for the internal dashboard.
+PLATFORM_SURFACE = os.getenv("PLATFORM_SURFACE", "ALL").strip().upper()
 
 DEVELOPER_EMAIL = "williamusanga23@gmail.com"
 DEVELOPER_EMAILS = [DEVELOPER_EMAIL]
@@ -63,10 +74,14 @@ if DEBUG:
     CORS_ALLOW_ALL_ORIGINS = True
     CORS_ALLOW_CREDENTIALS = True
 
-    CSRF_TRUSTED_ORIGINS = _CSRF_TRUSTED_ORIGINS or [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ] + _CSRF_TRUSTED_ORIGINS
+    CSRF_TRUSTED_ORIGINS = (
+        _CSRF_TRUSTED_ORIGINS
+        or [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ]
+        + _CSRF_TRUSTED_ORIGINS
+    )
     print(f"CSRF_TRUSTED_ORIGINS set to {CSRF_TRUSTED_ORIGINS}")
 
 else:
@@ -146,7 +161,7 @@ else:
     # ] + _CSP_DEFAULT_SRC
     # # Only allow scripts from your own domain and a trusted CDN (e.g. for analytics or UI libraries)
     # CSP_SCRIPT_SRC = [
-    #     "'self'", 
+    #     "'self'",
     #     # "https://trusted.cdn.com"
     # ] + _CSP_SCRIPT_SRC
     # Only allow styles from your own domain and a trusted CDN (e.g. for analytics or UI libraries)
@@ -158,16 +173,15 @@ else:
 # ============================================================
 
 MY_APPS = [
-    "src.users",            # # User management, roles, authentication (OAuth2/SAML/MFA)
-    "src.common",           # Shared utilities, custom exceptions, base models
-    "src.files",            # File uploads, media management, document templates    
-    "src.notifications",    # SMS, email, and in-app alert triggers and templates
+    "src.users",  # # User management, roles, authentication (OAuth2/SAML/MFA)
+    "src.common",  # Shared utilities, custom exceptions, base models
+    "src.files",  # File uploads, media management, document templates
+    "src.notifications",  # SMS, email, and in-app alert triggers and templates
     "src.organizations",
     "src.payment_gateway.subscription_engine",
     "src.developer_api",
     "src.developer_dashboard",
 ]
-
 
 
 INSTALLED_APPS = (
@@ -266,9 +280,7 @@ USE_TZ = True
 
 LOGIN_REDIRECT_URL = "/"
 
-DEFAULT_EXCEPTION_REPORTER_FILTER = (
-    "django.views.debug.SafeExceptionReporterFilter"
-)
+DEFAULT_EXCEPTION_REPORTER_FILTER = "django.views.debug.SafeExceptionReporterFilter"
 
 
 # ============================================================

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 from rest_framework import serializers
-import re
 
+from src.lib.django.serializers import ObjectSerializer, OrganizationScopedSerializer
 from src.payment_gateway.subscription_engine.models import (
     AuditLog,
     Coupon,
@@ -19,43 +19,41 @@ from src.payment_gateway.subscription_engine.models import (
 )
 
 
-def _scope_queryset(queryset, organization):
-    if organization is None:
-        return queryset
-    return queryset.filter(organization=organization)
-
-
-class ObjectSerializer(serializers.ModelSerializer):
-    object = serializers.SerializerMethodField()
-
-    def get_object(self, obj):
-        name = obj.__class__.__name__
-        return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
-
-
-class OrganizationScopedSerializer(ObjectSerializer):
-    scoped_related_fields: tuple[tuple[str, type], ...] = ()
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        organization = self.context.get("organization")
-        for field_name, model in self.scoped_related_fields:
-            field = self.fields.get(field_name)
-            if field is not None and hasattr(field, "queryset"):
-                field.queryset = _scope_queryset(model.objects.all(), organization)
-
-
 class CustomerSerializer(OrganizationScopedSerializer):
     class Meta:
         model = Customer
-        fields = ("id", "object", "external_id", "email", "name", "metadata", "deleted_at", "created_at", "updated_at")
+        fields = (
+            "id",
+            "object",
+            "external_id",
+            "email",
+            "name",
+            "metadata",
+            "deleted_at",
+            "created_at",
+            "updated_at",
+        )
         read_only_fields = ("id", "object", "deleted_at", "created_at", "updated_at")
 
 
 class PlanSerializer(OrganizationScopedSerializer):
     class Meta:
         model = Plan
-        fields = ("id", "object", "name", "amount", "currency", "interval", "interval_count", "trial_period_days", "is_active", "metadata", "deleted_at", "created_at", "updated_at")
+        fields = (
+            "id",
+            "object",
+            "name",
+            "amount",
+            "currency",
+            "interval",
+            "interval_count",
+            "trial_period_days",
+            "is_active",
+            "metadata",
+            "deleted_at",
+            "created_at",
+            "updated_at",
+        )
         read_only_fields = ("id", "object", "deleted_at", "created_at", "updated_at")
 
 
@@ -84,10 +82,16 @@ class PaymentMethodSerializer(OrganizationScopedSerializer):
 
 
 class SubscriptionSerializer(OrganizationScopedSerializer):
-    scoped_related_fields = (("customer", Customer), ("plan", Plan), ("payment_method", PaymentMethod))
+    scoped_related_fields = (
+        ("customer", Customer),
+        ("plan", Plan),
+        ("payment_method", PaymentMethod),
+    )
     customer = serializers.PrimaryKeyRelatedField(queryset=Customer.objects.all())
     plan = serializers.PrimaryKeyRelatedField(queryset=Plan.objects.all())
-    payment_method = serializers.PrimaryKeyRelatedField(queryset=PaymentMethod.objects.all(), required=False, allow_null=True)
+    payment_method = serializers.PrimaryKeyRelatedField(
+        queryset=PaymentMethod.objects.all(), required=False, allow_null=True
+    )
 
     class Meta:
         model = Subscription
@@ -109,12 +113,25 @@ class SubscriptionSerializer(OrganizationScopedSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "object", "status", "current_period_start", "current_period_end", "trial_start", "trial_end", "canceled_at", "created_at", "updated_at")
+        read_only_fields = (
+            "id",
+            "object",
+            "status",
+            "current_period_start",
+            "current_period_end",
+            "trial_start",
+            "trial_end",
+            "canceled_at",
+            "created_at",
+            "updated_at",
+        )
 
 
 class InvoiceSerializer(OrganizationScopedSerializer):
     scoped_related_fields = (("subscription", Subscription), ("customer", Customer))
-    subscription = serializers.PrimaryKeyRelatedField(queryset=Subscription.objects.all())
+    subscription = serializers.PrimaryKeyRelatedField(
+        queryset=Subscription.objects.all()
+    )
     customer = serializers.PrimaryKeyRelatedField(queryset=Customer.objects.all())
 
     class Meta:
@@ -137,13 +154,23 @@ class InvoiceSerializer(OrganizationScopedSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "object", "amount_paid", "status", "paid_at", "created_at", "updated_at")
+        read_only_fields = (
+            "id",
+            "object",
+            "amount_paid",
+            "status",
+            "paid_at",
+            "created_at",
+            "updated_at",
+        )
 
 
 class PaymentSerializer(OrganizationScopedSerializer):
     scoped_related_fields = (("invoice", Invoice), ("payment_method", PaymentMethod))
     invoice = serializers.PrimaryKeyRelatedField(queryset=Invoice.objects.all())
-    payment_method = serializers.PrimaryKeyRelatedField(queryset=PaymentMethod.objects.all())
+    payment_method = serializers.PrimaryKeyRelatedField(
+        queryset=PaymentMethod.objects.all()
+    )
 
     class Meta:
         model = Payment
@@ -163,14 +190,32 @@ class PaymentSerializer(OrganizationScopedSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "object", "status", "nomba_reference", "failure_code", "failure_message", "paid_at", "created_at", "updated_at")
+        read_only_fields = (
+            "id",
+            "object",
+            "status",
+            "nomba_reference",
+            "failure_code",
+            "failure_message",
+            "paid_at",
+            "created_at",
+            "updated_at",
+        )
 
 
 class DunningAttemptSerializer(OrganizationScopedSerializer):
-    scoped_related_fields = (("invoice", Invoice), ("subscription", Subscription), ("payment", Payment))
+    scoped_related_fields = (
+        ("invoice", Invoice),
+        ("subscription", Subscription),
+        ("payment", Payment),
+    )
     invoice = serializers.PrimaryKeyRelatedField(queryset=Invoice.objects.all())
-    subscription = serializers.PrimaryKeyRelatedField(queryset=Subscription.objects.all())
-    payment = serializers.PrimaryKeyRelatedField(queryset=Payment.objects.all(), required=False, allow_null=True)
+    subscription = serializers.PrimaryKeyRelatedField(
+        queryset=Subscription.objects.all()
+    )
+    payment = serializers.PrimaryKeyRelatedField(
+        queryset=Payment.objects.all(), required=False, allow_null=True
+    )
 
     class Meta:
         model = DunningAttempt
@@ -188,31 +233,69 @@ class DunningAttemptSerializer(OrganizationScopedSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "object", "status", "attempted_at", "created_at", "updated_at")
+        read_only_fields = (
+            "id",
+            "object",
+            "status",
+            "attempted_at",
+            "created_at",
+            "updated_at",
+        )
 
 
 class EntitlementSerializer(OrganizationScopedSerializer):
     scoped_related_fields = (("customer", Customer), ("subscription", Subscription))
     customer = serializers.PrimaryKeyRelatedField(queryset=Customer.objects.all())
-    subscription = serializers.PrimaryKeyRelatedField(queryset=Subscription.objects.all())
+    subscription = serializers.PrimaryKeyRelatedField(
+        queryset=Subscription.objects.all()
+    )
 
     class Meta:
         model = Entitlement
-        fields = ("id", "object", "customer", "subscription", "feature_key", "is_active", "valid_until", "created_at", "updated_at")
+        fields = (
+            "id",
+            "object",
+            "customer",
+            "subscription",
+            "feature_key",
+            "is_active",
+            "valid_until",
+            "created_at",
+            "updated_at",
+        )
         read_only_fields = ("id", "object", "created_at", "updated_at")
 
 
 class AuditLogSerializer(ObjectSerializer):
     class Meta:
         model = AuditLog
-        fields = ("id", "object", "actor", "event_type", "entity_type", "entity_id", "payload", "ip_address", "created_at")
+        fields = (
+            "id",
+            "object",
+            "actor",
+            "event_type",
+            "entity_type",
+            "entity_id",
+            "payload",
+            "ip_address",
+            "created_at",
+        )
         read_only_fields = fields
 
 
 class WebhookEndpointSerializer(ObjectSerializer):
     class Meta:
         model = WebhookEndpoint
-        fields = ("id", "object", "url", "description", "secret", "is_active", "created_at", "updated_at")
+        fields = (
+            "id",
+            "object",
+            "url",
+            "description",
+            "secret",
+            "is_active",
+            "created_at",
+            "updated_at",
+        )
         read_only_fields = ("id", "object", "created_at", "updated_at")
 
 
@@ -255,4 +338,10 @@ class CouponSerializer(ObjectSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "object", "times_redeemed", "created_at", "updated_at")
+        read_only_fields = (
+            "id",
+            "object",
+            "times_redeemed",
+            "created_at",
+            "updated_at",
+        )
