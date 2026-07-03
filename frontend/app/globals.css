@@ -3,28 +3,75 @@
 @import "./default.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  /* --primary-color: #7e91a2; */
-  /* --primary-color-strong: #6f8292; */
-  --primary-color: #000000;
-  --primary-color-strong: #000000;
-  --primary-rgb: 126 145 162;
+  --background: #fbfaf7;
+  --foreground: #1b2520;
+  --card: #ffffff;
+  --card-foreground: #1b2520;
+  --popover: #ffffff;
+  --popover-foreground: #1b2520;
+  --primary: #0b6e4f;
+  --primary-foreground: #ffffff;
+  --primary-hover: #095940;
+  --primary-press: #074532;
+  --primary-soft: #e6f2ec;
+  --primary-ring: #0b6e4f40;
+  --accent: #e8a33d;
+  --accent-foreground: #1b2520;
+  --accent-soft: #fbf1de;
+  --secondary: #f4f2ec;
+  --secondary-foreground: #1b2520;
+  --muted: #f4f2ec;
+  --muted-foreground: #7a847f;
+  --destructive: #b23a2a;
+  --destructive-foreground: #ffffff;
+  --success: #0b6e4f;
+  --warning: #c97a0e;
+  --info: #2a6fb2;
+  --border: #efece4;
+  --border-strong: #dcd7ca;
+  --input: #efece4;
+  --ring: #0b6e4f;
+  --score-low: #b23a2a;
+  --score-mid: #e8a33d;
+  --score-high: #0b6e4f;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-primary: var(--primary-color);
-  --color-primary-strong: var(--primary-color-strong);
+@theme {
+  --color-background: #fbfaf7;
+  --color-foreground: #1b2520;
+  --color-card: #ffffff;
+  --color-card-foreground: #1b2520;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #1b2520;
+  --color-primary: #0b6e4f;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #095940;
+  --color-primary-press: #074532;
+  --color-primary-soft: #e6f2ec;
+  --color-primary-ring: #0b6e4f40;
+  --color-accent: #e8a33d;
+  --color-accent-foreground: #1b2520;
+  --color-accent-soft: #fbf1de;
+  --color-secondary: #f4f2ec;
+  --color-secondary-foreground: #1b2520;
+  --color-muted: #f4f2ec;
+  --color-muted-foreground: #7a847f;
+  --color-destructive: #b23a2a;
+  --color-destructive-foreground: #ffffff;
+  --color-success: #0b6e4f;
+  --color-warning: #c97a0e;
+  --color-info: #2a6fb2;
+  --color-border: #efece4;
+  --color-border-strong: #dcd7ca;
+  --color-input: #efece4;
+  --color-ring: #0b6e4f;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #ffffff;
-    --foreground: #171717;
+    /* For now, sticking to the provided light mode palette as base. You can add dark mode colors later. */
   }
 }
 
