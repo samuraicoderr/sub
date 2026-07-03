@@ -40,7 +40,10 @@ import {
   Crown,
   Users,
 } from "lucide-react";
-import type { OrganizationInvitation } from "@/lib/api/types/organizations.types";
+import type {
+  OrganizationInvitation,
+  OrganizationRoleType,
+} from "@/lib/api/types/organizations.types";
 import type { UserType } from "@/lib/api/types/auth";
 import { SmartAvatar } from "@/components/ui/SmartAvatar";
 
@@ -184,11 +187,15 @@ import ReactDOM from "react-dom";
 
 // ─── Tooltip Content Components ───────────────────────────────────
 
-function CombinedTooltip({ invite }: { invite: OrganizationInvitation }) {
-  const org = invite.organization;
-  const inviter = invite.invited_by;
-  const role = invite.role;
+const ROLE_LABELS: Record<OrganizationRoleType, string> = {
+  owner: "Owner",
+  admin: "Admin",
+  developer: "Developer",
+  billing_manager: "Billing Manager",
+  viewer: "Viewer",
+};
 
+function CombinedTooltip({ invite }: { invite: OrganizationInvitation }) {
   return (
     <div>
       <div className="px-4 py-3 bg-primary/5 border-b border-gray-50">
@@ -198,54 +205,37 @@ function CombinedTooltip({ invite }: { invite: OrganizationInvitation }) {
           </div>
           <div>
             <div className="text-[13px] font-semibold text-primary-bold">
-              {org.name}
+              {invite.invitee_email}
             </div>
             <div className="text-[10px] text-gray-400 uppercase tracking-wider">
-              Organization
+              Organization invitation
             </div>
           </div>
         </div>
       </div>
 
       <div className="px-4 py-3 space-y-3">
-        {org.description && (
-          <div className="text-[12px] text-gray-500 leading-relaxed">
-            {org.description}
-          </div>
-        )}
-
-        {inviter && (
+        {invite.invited_by_email && (
           <div className="flex items-center gap-3">
-            <SmartAvatar user={inviter as UserType} size={36} />
+            <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
+              <span className="text-[11px] font-bold text-slate-500">
+                {invite.invited_by_email.slice(0, 2).toUpperCase()}
+              </span>
+            </div>
             <div>
               <div className="text-sm font-semibold text-gray-700">
-                {[inviter.first_name, inviter.last_name]
-                  .filter(Boolean)
-                  .join(" ") || inviter.username}
+                {invite.invited_by_email}
               </div>
-              <div className="text-[12px] text-gray-500">
-                Invited by {inviter.email || inviter.username}
-              </div>
+              <div className="text-[12px] text-gray-500">Invited by</div>
             </div>
           </div>
         )}
 
-        {role && (
-          <div>
-            <div className="text-[12px] font-semibold text-gray-700">
-              Role: {role.name}
-            </div>
-            <div className="text-[11px] text-gray-500">
-              {role.is_system ? "System role" : "Custom role"}
-            </div>
+        <div>
+          <div className="text-[12px] font-semibold text-gray-700">
+            Role: {ROLE_LABELS[invite.role] ?? invite.role}
           </div>
-        )}
-
-        {invite.message && (
-          <div className="text-[12px] text-gray-600 italic">
-            "{invite.message}"
-          </div>
-        )}
+        </div>
 
         <div className="pt-2 border-t border-gray-50">
           <div className="text-[11px] text-gray-500 flex justify-between">
@@ -281,23 +271,9 @@ function InviteCard({
   onAccept: (id: string) => void;
   onDecline: (id: string) => void;
 }) {
-  const orgName = invite.organization?.name || "Organization";
-  const inviterObj = invite.invited_by ?? null;
-  const inviter = (() => {
-    if (inviterObj) {
-      const fullName = (
-        inviterObj.first_name ||
-        "" ||
-        inviterObj.username
-      ).trim();
-      if (fullName) return fullName;
-      if (inviterObj.username) return inviterObj.username;
-      if (inviterObj.email) return inviterObj.email;
-    }
-    return "Someone";
-  })();
-  const initials = orgName.slice(0, 2).toUpperCase();
+  const inviterEmail = invite.invited_by_email;
   const isExpired = new Date(invite.expires_at) < new Date();
+  const initials = invite.invitee_email.slice(0, 2).toUpperCase();
 
   return (
     <div
@@ -310,9 +286,7 @@ function InviteCard({
       {/* Organization Avatar with single consolidated Tooltip */}
       <Tooltip content={<CombinedTooltip invite={invite} />} side="left">
         <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0 cursor-help ring-2 ring-transparent hover:ring-primary/20 transition-all duration-200">
-          <span className="text-[14px] font-bold text-primary">
-            {initials}
-          </span>
+          <span className="text-[14px] font-bold text-primary">{initials}</span>
         </div>
       </Tooltip>
 
@@ -322,7 +296,7 @@ function InviteCard({
         <Tooltip content={<CombinedTooltip invite={invite} />} side="left">
           <div className="flex items-center gap-1.5 w-fit cursor-help">
             <span className="text-[14px] font-semibold text-primary-bold truncate hover:text-primary transition-colors">
-              {orgName}
+              {invite.invitee_email}
             </span>
             <Info className="w-3 h-3 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />
           </div>
@@ -330,17 +304,18 @@ function InviteCard({
 
         {/* Meta row */}
         <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-          {/* Inviter with tooltip */}
-          {inviterObj && (
+          {inviterEmail && (
             <div className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-gray-600 transition-colors">
-              <SmartAvatar
-                user={inviterObj as UserType}
-                size={16}
-                className="w-3 h-3"
-              />
+              <div className="w-4 h-4 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
+                <span className="text-[7px] font-bold text-slate-500">
+                  {inviterEmail.slice(0, 2).toUpperCase()}
+                </span>
+              </div>
               <span>
                 Join{" "}
-                <span className="text-gray-500 font-medium">{inviter}</span>
+                <span className="text-gray-500 font-medium">
+                  {inviterEmail}
+                </span>
               </span>
             </div>
           )}
@@ -348,7 +323,9 @@ function InviteCard({
           {/* Role with tooltip */}
           <div className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-primary transition-colors">
             <Shield className="w-3 h-3" />
-            <span className="font-medium">{invite.role_name}</span>
+            <span className="font-medium">
+              {ROLE_LABELS[invite.role] ?? invite.role}
+            </span>
           </div>
 
           {/* Status indicator */}
@@ -475,7 +452,11 @@ export default function OrganizationOnboardingPage() {
           return;
         }
         const msgs = interpretServerError(err || {});
-        if (msgs.some((m) => m.toLowerCase().includes("onboarding_already_completed"))) {
+        if (
+          msgs.some((m) =>
+            m.toLowerCase().includes("onboarding_already_completed"),
+          )
+        ) {
           try {
             await exchangeOnboardingTokenForAuth(token);
             router.replace(Routes.dashboard);
@@ -524,7 +505,11 @@ export default function OrganizationOnboardingPage() {
         return;
       }
       const msgs = interpretServerError(err || {});
-      if (msgs.some((m) => m.toLowerCase().includes("onboarding_already_completed"))) {
+      if (
+        msgs.some((m) =>
+          m.toLowerCase().includes("onboarding_already_completed"),
+        )
+      ) {
         try {
           await exchangeOnboardingTokenForAuth(token);
           router.replace(Routes.dashboard);
@@ -571,7 +556,11 @@ export default function OrganizationOnboardingPage() {
         return;
       }
       const msgs = interpretServerError(err || {});
-      if (msgs.some((m) => m.toLowerCase().includes("onboarding_already_completed"))) {
+      if (
+        msgs.some((m) =>
+          m.toLowerCase().includes("onboarding_already_completed"),
+        )
+      ) {
         try {
           await exchangeOnboardingTokenForAuth(token);
           router.replace(Routes.dashboard);

@@ -28,12 +28,42 @@ export const dashboardNavItems = [
   { label: "Plans", href: "/dashboard/plans", icon: Zap },
   { label: "Subscriptions", href: "/dashboard/subscriptions", icon: RotateCcw },
   { label: "Invoices", href: "/dashboard/invoices", icon: Receipt },
-  { label: "Payments", href: "/dashboard/payments", icon: CreditCard, permission: "payments" },
-  { label: "Dunning", href: "/dashboard/dunning", icon: Bell, permission: "payments" },
-  { label: "Webhooks", href: "/dashboard/webhooks", icon: Webhook, permission: "settings" },
-  { label: "API Keys", href: "/dashboard/api-keys", icon: KeyRound, permission: "settings" },
-  { label: "Team", href: FrontendRoutes.dashboardRoutes.teams, icon: Users, permission: "members" },
-  { label: "Settings", href: FrontendRoutes.dashboardRoutes.settings, icon: Settings, permission: "settings" },
+  {
+    label: "Payments",
+    href: "/dashboard/payments",
+    icon: CreditCard,
+    permission: "payments" as const,
+  },
+  {
+    label: "Dunning",
+    href: "/dashboard/dunning",
+    icon: Bell,
+    permission: "payments" as const,
+  },
+  {
+    label: "Webhooks",
+    href: "/dashboard/webhooks",
+    icon: Webhook,
+    permission: "settings" as const,
+  },
+  {
+    label: "API Keys",
+    href: "/dashboard/api-keys",
+    icon: KeyRound,
+    permission: "settings" as const,
+  },
+  {
+    label: "Team",
+    href: FrontendRoutes.dashboardRoutes.teams,
+    icon: Users,
+    permission: "members" as const,
+  },
+  {
+    label: "Settings",
+    href: FrontendRoutes.dashboardRoutes.settings,
+    icon: Settings,
+    permission: "settings" as const,
+  },
 ];
 
 const pageTitles: Array<[string, string]> = [
@@ -56,7 +86,7 @@ const pageTitles: Array<[string, string]> = [
 function getTitle(pathname: string) {
   return (
     pageTitles.find(
-      ([path]) => pathname === path || pathname.startsWith(`${path}/`)
+      ([path]) => pathname === path || pathname.startsWith(`${path}/`),
     )?.[1] ?? "Workspace"
   );
 }

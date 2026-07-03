@@ -1,104 +1,70 @@
-export type OrganizationRoleType = "owner" | "admin" | "member" | "custom";
-export type OrganizationStatus = "active" | "inactive";
-export type OrganizationMembershipStatus = "active" | "inactive";
+export type OrganizationRoleType = "owner" | "admin" | "developer" | "billing_manager" | "viewer";
 
 export type Organization = {
   id: string;
   name: string;
-  description?: string;
-  logo?: string | null;
-  status: OrganizationStatus;
+  slug: string;
+  is_active: boolean;
+  allowed_ips: string;
   settings: Record<string, unknown>;
-};
-
-export type OrganizationRole = {
-  id: string;
-  name: string;
-  role_type: OrganizationRoleType;
-  permissions: Record<string, unknown>;
-  is_system: boolean;
-};
-
-export type OrganizationMembership = {
-  id: string;
-  status: OrganizationMembershipStatus;
-  organization: Organization;
-  user?: {
-    id: string;
-    username: string;
-    email: string;
-    first_name: string;
-    last_name: string;
-  };
-  role: OrganizationRole;
-  role_detail?: OrganizationRole;
-  invited_by?: string | null;
-  joined_at?: string;
-  updated_at?: string;
-};
-
-export type OrganizationMembershipSummary = {
-  id: string;
-  status: OrganizationMembershipStatus;
-  organization: Organization;
-  role: OrganizationRole;
-};
-
-export type UserMembershipsResponse = {
-  active_organization_id: string | null;
-  memberships: OrganizationMembershipSummary[];
-};
-
-export type ActiveOrganizationResponse = {
-  active_organization_id: string;
-};
-
-export type OrganizationInvitationStatus =
-  | "pending"
-  | "accepted"
-  | "declined"
-  | "revoked"
-  | "expired";
-
-export type OrganizationInvitation = {
-  id: string;
-  organization: Organization;
-  email: string;
-  invited_user?: {
-    id: string;
-    username: string;
-    email: string;
-    first_name?: string;
-    last_name?: string;
-  } | null;
-  role: OrganizationRole;
-  role_name: string;
-  status: OrganizationInvitationStatus;
-  message: string;
-  invited_by?: {
-    id: string;
-    username: string;
-    email: string;
-    first_name?: string;
-    last_name?: string;
-  } | null;
-  responded_by?: {
-    id: string;
-    username: string;
-    email: string;
-  } | null;
-  expires_at: string;
-  responded_at?: string | null;
+  retry_settings: Record<string, unknown>;
+  member_count: number;
   created_at: string;
   updated_at: string;
 };
 
-export type CreateOrganizationInvitationPayload = {
-  email: string;
-  role_id: string;
-  message?: string;
+export type OrganizationMembership = {
+  id: string;
+  organization: string;
+  user: string | null;
+  user_email: string;
+  user_name: string;
+  role: OrganizationRoleType;
+  created_at: string;
 };
 
-export type UpdateOrganizationPayload = Partial<
-  Pick<Organization, "name" | "description" | "status" | "settings">
->;
+export type OrganizationInvitation = {
+  id: string;
+  organization: string;
+  invitee_email: string;
+  role: OrganizationRoleType;
+  status: "pending" | "accepted" | "declined" | "revoked" | "expired";
+  expires_at: string;
+  accepted_at: string | null;
+  revoked_at: string | null;
+  invited_by: string | null;
+  invited_by_email: string;
+  accepted_by: string | null;
+  accepted_by_email: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type OrganizationInvitationCreatePayload = {
+  organization: string;
+  invitee_email: string;
+  role: OrganizationRoleType;
+  expires_in_days?: number;
+};
+
+export type OrganizationAPIKey = {
+  id: string;
+  organization: string;
+  name: string;
+  environment: "live" | "test";
+  key_prefix: string;
+  last4: string;
+  is_active: boolean;
+  revoked_at: string | null;
+  raw_key?: string;
+  created_at: string;
+};
+
+export type CreateOrganizationInvitationPayload = OrganizationInvitationCreatePayload;
+
+export type UpdateOrganizationPayload = Partial<{
+  name: string;
+  slug: string;
+  is_active: boolean;
+  settings: Record<string, unknown>;
+}>;

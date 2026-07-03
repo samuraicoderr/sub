@@ -1,14 +1,12 @@
 import { api } from "@/lib/api/ApiClient";
 import BackendRoutes from "@/lib/api/BackendRoutes";
 import type {
-  ActiveOrganizationResponse,
-  CreateOrganizationInvitationPayload,
   Organization,
+  OrganizationAPIKey,
   OrganizationInvitation,
+  OrganizationInvitationCreatePayload,
   OrganizationMembership,
-  OrganizationRole,
   UpdateOrganizationPayload,
-  UserMembershipsResponse,
 } from "@/lib/api/types/organizations.types";
 
 type ListResponse<T> = T[] | { results: T[] };
@@ -23,20 +21,21 @@ class OrganizationService {
     return unwrapList(response.data);
   }
 
-  async memberships(): Promise<UserMembershipsResponse> {
-    const response = await api.get<UserMembershipsResponse>(BackendRoutes.auth.memberships);
-    return response.data;
-  }
-
-  async setActiveOrganization(organizationId: string): Promise<ActiveOrganizationResponse> {
-    const response = await api.post<ActiveOrganizationResponse>(
-      BackendRoutes.auth.activeOrganization,
-      { organization_id: organizationId }
+  async get(organizationId: string): Promise<Organization> {
+    const response = await api.get<Organization>(
+      BackendRoutes.organizations.detail(organizationId)
     );
     return response.data;
   }
 
-  async updateOrganization(
+  async listMine(): Promise<Organization[]> {
+    const response = await api.get<ListResponse<Organization>>(
+      BackendRoutes.organizations.mine
+    );
+    return unwrapList(response.data);
+  }
+
+  async update(
     organizationId: string,
     payload: UpdateOrganizationPayload
   ): Promise<Organization> {
@@ -47,101 +46,93 @@ class OrganizationService {
     return response.data;
   }
 
-  async organizationMemberships(organizationId: string): Promise<OrganizationMembership[]> {
+  async rotateWebhookSecret(organizationId: string): Promise<{ webhook_secret: string }> {
+    const response = await api.post<{ webhook_secret: string }>(
+      BackendRoutes.organizations.rotateWebhookSecret(organizationId)
+    );
+    return response.data;
+  }
+
+  async memberships(): Promise<OrganizationMembership[]> {
     const response = await api.get<ListResponse<OrganizationMembership>>(
-      BackendRoutes.organizations.memberships(organizationId)
+      BackendRoutes.orgMemberships.base
     );
     return unwrapList(response.data);
   }
 
-  async roles(organizationId: string): Promise<OrganizationRole[]> {
-    const response = await api.get<ListResponse<OrganizationRole>>(
-      BackendRoutes.organizations.roles(organizationId)
+  async updateMembership(
+    membershipId: string,
+    payload: { role: string }
+  ): Promise<OrganizationMembership> {
+    const response = await api.patch<OrganizationMembership>(
+      BackendRoutes.orgMemberships.detail(membershipId),
+      payload
     );
-    return unwrapList(response.data);
+    return response.data;
   }
 
-  async invitations(organizationId: string): Promise<OrganizationInvitation[]> {
+  async removeMembership(membershipId: string): Promise<void> {
+    await api.delete(BackendRoutes.orgMemberships.detail(membershipId));
+  }
+
+  async invitations(): Promise<OrganizationInvitation[]> {
     const response = await api.get<ListResponse<OrganizationInvitation>>(
-      BackendRoutes.organizations.invitations(organizationId),
-      { params: { status: "pending" } }
+      BackendRoutes.orgInvitations.base
     );
     return unwrapList(response.data);
   }
 
   async createInvitation(
-    organizationId: string,
-    payload: CreateOrganizationInvitationPayload
+    payload: OrganizationInvitationCreatePayload
   ): Promise<OrganizationInvitation> {
     const response = await api.post<OrganizationInvitation>(
-      BackendRoutes.organizations.invitations(organizationId),
+      BackendRoutes.orgInvitations.base,
       payload
     );
     return response.data;
   }
 
-  async revokeInvitation(organizationId: string, invitationId: string): Promise<void> {
-    await api.post(
-      `${BackendRoutes.organizations.invitation(organizationId, invitationId)}revoke/`
-    );
+  async revokeInvitation(invitationId: string): Promise<void> {
+    await api.delete(BackendRoutes.orgInvitations.detail(invitationId));
   }
 
-  async resendInvitation(organizationId: string, invitationId: string): Promise<void> {
-    await api.post(
-      `${BackendRoutes.organizations.invitation(organizationId, invitationId)}resend/`
-    );
+  async resendInvitation(invitationId: string): Promise<void> {
+    await api.post(BackendRoutes.orgInvitations.resend(invitationId));
   }
 
-  async updateMembership(
-    organizationId: string,
-    membershipId: string,
-    payload: Partial<{ role: string }>
-  ): Promise<OrganizationMembership> {
-    const response = await api.patch<OrganizationMembership>(
-      `${BackendRoutes.organizations.memberships(organizationId)}${membershipId}/`,
-      payload
-    );
-    return response.data;
-  }
-
-  async removeMembership(organizationId: string, membershipId: string): Promise<void> {
-    await api.delete(
-      `${BackendRoutes.organizations.memberships(organizationId)}${membershipId}/`
-    );
-  }
-
-  async getInvitations(organizationId: string, status?: string): Promise<OrganizationInvitation[]> {
-    const params = status ? { params: { status } } : undefined;
-    const response = await api.get<ListResponse<OrganizationInvitation>>(
-      BackendRoutes.organizations.invitations(organizationId),
-      params
+  async listApiKeys(): Promise<OrganizationAPIKey[]> {
+    const response = await api.get<ListResponse<OrganizationAPIKey>>(
+      BackendRoutes.orgApiKeys.base
     );
     return unwrapList(response.data);
   }
 
-  async createRole(organizationId: string, payload: Partial<{ name: string; permissions: Record<string, any> }>): Promise<any> {
-    const response = await api.post(
-      BackendRoutes.organizations.roles(organizationId),
+  async createApiKey(payload: {
+    organization: string;
+    name: string;
+    environment: string;
+  }): Promise<OrganizationAPIKey> {
+    const response = await api.post<OrganizationAPIKey>(
+      BackendRoutes.orgApiKeys.base,
       payload
     );
     return response.data;
   }
 
-  async updateRole(organizationId: string, roleId: string, payload: Partial<{ name: string; permissions: Record<string, any> }>): Promise<any> {
-    const response = await api.patch(
-      `${BackendRoutes.organizations.roles(organizationId)}${roleId}/`,
-      payload
+  async deleteApiKey(keyId: string): Promise<void> {
+    await api.delete(BackendRoutes.orgApiKeys.detail(keyId));
+  }
+
+  async rotateApiKey(keyId: string): Promise<OrganizationAPIKey> {
+    const response = await api.post<OrganizationAPIKey>(
+      BackendRoutes.orgApiKeys.rotate(keyId)
     );
     return response.data;
   }
 
-  async deleteRole(organizationId: string, roleId: string): Promise<void> {
-    await api.delete(`${BackendRoutes.organizations.roles(organizationId)}${roleId}/`);
-  }
-
-  async getAuditLogs(organizationId: string, query?: Record<string, any>): Promise<any[]> {
-    const response = await api.get<ListResponse<any>>(
-      `${BackendRoutes.organizations.base}${organizationId}/audit-logs/`,
+  async auditLogs(query?: Record<string, unknown>): Promise<Record<string, unknown>[]> {
+    const response = await api.get<ListResponse<Record<string, unknown>>>(
+      BackendRoutes.dashboard.auditLogs,
       { params: query }
     );
     return unwrapList(response.data);

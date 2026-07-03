@@ -19,21 +19,27 @@ type UnreadCountResponse = {
 
 export class NotificationService {
   static async getNotifications(): Promise<NotificationType[]> {
-    const res = await apiClient.get<NotificationType[]>(BackendRoutes.notifications, {
-      requiresAuth: true,
-    });
+    const res = await apiClient.get<NotificationType[]>(
+      BackendRoutes.notifications,
+      {
+        requiresAuth: true,
+      },
+    );
     return Array.isArray(res.data) ? res.data : [];
   }
 
   static async getUnreadCount(): Promise<number> {
-    const res = await apiClient.get<UnreadCountResponse>(BackendRoutes.notificationsUnreadCount, {
-      requiresAuth: true,
-    });
+    const res = await apiClient.get<UnreadCountResponse>(
+      BackendRoutes.notificationsUnreadCount,
+      {
+        requiresAuth: true,
+      },
+    );
     return res.data.count;
   }
 
   static async markAsRead(id: string): Promise<void> {
-    await apiClient.post(BackendRoutes.notificationMarkRead(id), undefined, {
+    await apiClient.patch(BackendRoutes.notificationMarkRead(id), undefined, {
       requiresAuth: true,
     });
   }
@@ -46,4 +52,3 @@ export class NotificationService {
 }
 
 export default NotificationService;
-

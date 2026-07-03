@@ -59,9 +59,9 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       await apiClient.post(
-        BackendRoutes.auth.sendForgotPasswordOtp,
+        BackendRoutes.security.sendForgotPasswordOtp,
         { email: email.trim() },
-        { requiresAuth: false }
+        { requiresAuth: false },
       );
       setStage("reset");
       setCooldown(RESEND_SECONDS);
@@ -82,9 +82,9 @@ export default function ForgotPasswordPage() {
 
     try {
       await apiClient.post(
-        BackendRoutes.auth.sendForgotPasswordOtp,
+        BackendRoutes.security.sendForgotPasswordOtp,
         { email: email.trim() },
-        { requiresAuth: false }
+        { requiresAuth: false },
       );
       setCooldown(RESEND_SECONDS);
       setMessage(`A new code was sent to ${email.trim()}.`);
@@ -124,9 +124,9 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       await apiClient.post(
-        BackendRoutes.auth.resetForgotPassword,
+        BackendRoutes.security.resetForgotPassword,
         { email: email.trim(), otp, new_password: password },
-        { requiresAuth: false }
+        { requiresAuth: false },
       );
       setMessage("Password reset successful. Redirecting to login...");
       setTimeout(() => router.replace(Routes.auth.login), 1200);
@@ -146,7 +146,9 @@ export default function ForgotPasswordPage() {
       className="space-y-6"
     >
       <motion.div variants={itemVariants}>
-        <h1 className="text-[22px] font-semibold cook-font">Reset your password</h1>
+        <h1 className="text-[22px] font-semibold cook-font">
+          Reset your password
+        </h1>
         <p className="text-sm text-black/60 mt-2">
           {stage === "request"
             ? "We will send a secure reset code to your email."
@@ -225,7 +227,11 @@ export default function ForgotPasswordPage() {
             }
           />
 
-          <PrimaryButton label="Reset password" type="submit" loading={loading} />
+          <PrimaryButton
+            label="Reset password"
+            type="submit"
+            loading={loading}
+          />
 
           <motion.button
             variants={itemVariants}
@@ -243,7 +249,10 @@ export default function ForgotPasswordPage() {
         </form>
       )}
 
-      <motion.p variants={itemVariants} className="text-center text-xs text-black/60">
+      <motion.p
+        variants={itemVariants}
+        className="text-center text-xs text-black/60"
+      >
         Remembered your password?{" "}
         <Link
           href={Routes.auth.login}
