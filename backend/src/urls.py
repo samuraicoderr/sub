@@ -37,6 +37,7 @@ if SURFACE not in _surface_choices:
 # ==================================================================================================
 
 
+shared_routers = []
 
 if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
     from src.common.urls import common_router
@@ -51,7 +52,7 @@ if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
         users_router,
     )
     from src.developer_dashboard.urls import developer_dashboard_router
-    shared_routers = [
+    shared_routers.extend([
         [users_router, "user"],
         [auth_router, "auth"],
         [oauth_router, "oauth"],
@@ -61,7 +62,7 @@ if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
         # [common_router, "common"],
         [password_reset_router, "password_reset", "password_reset"],
         [developer_dashboard_router, "developer_dashboard"],
-    ]
+    ])
 
     django_urls = [
         path("api-auth/", include("rest_framework.urls", namespace="rest_framework")),
@@ -78,9 +79,9 @@ if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
 
 if SURFACE in ("DEVELOPER_API", "ALL"):
     from src.developer_api.urls import developer_api_router
-    shared_routers = [
+    shared_routers.extend([
         [developer_api_router, "developer_api"],
-    ]
+    ])
 
 
 def health(request):
