@@ -9,17 +9,21 @@ export const metadata: Metadata = {
   description: "Sub is a subscription billing and management platform.",
 };
 
+import { ThemeProvider } from "next-themes";
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="scrollbar-hide">
+    <html lang="en" className="scrollbar-hide" suppressHydrationWarning>
       <body className={`scrollbar-hide ${fontVariables} antialiased`}>
-        <AuthProviderClient>
-          <OrganizationProvider>{children}</OrganizationProvider>
-        </AuthProviderClient>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <AuthProviderClient>
+            <OrganizationProvider>{children}</OrganizationProvider>
+          </AuthProviderClient>
+        </ThemeProvider>
       </body>
     </html>
   );
