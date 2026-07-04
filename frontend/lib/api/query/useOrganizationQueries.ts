@@ -1,6 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { organizationService } from "@/lib/api/services/OrganizationService";
-import type { OrganizationAPIKey } from "@/lib/api/types/organizations.types";
+import type {
+  OrganizationAPIKey,
+  OrganizationInvitation,
+} from "@/lib/api/types/organizations.types";
 
 const keys = {
   apiKeys: ["api-keys"] as const,
@@ -12,6 +15,36 @@ export function useApiKeys(enabled = true) {
     queryKey: keys.apiKeys,
     queryFn: () => organizationService.listApiKeys(),
     enabled,
+  });
+}
+
+export function useMyInvitations(enabled = true) {
+  return useQuery<OrganizationInvitation[]>({
+    queryKey: ["my-invitations"],
+    queryFn: () => organizationService.myInvitations(),
+    enabled,
+  });
+}
+
+export function useCreateOrganization() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { name: string; slug?: string }) =>
+      organizationService.create(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-invitations"] });
+    },
+  });
+}
+
+export function useAcceptMyInvitation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) =>
+      organizationService.acceptMyInvitation(invitationId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-invitations"] });
+    },
   });
 }
 

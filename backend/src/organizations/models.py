@@ -135,7 +135,7 @@ class OrganizationMembership(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.user_id} @ {self.organization_id} ({self.role})"
+        return f"{self.user.email} @ {self.organization.name} ({self.role})"
 
     @classmethod
     def role_order(cls) -> list[str]:
@@ -176,7 +176,7 @@ class OrganizationAPIKey(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.organization_id}:{self.environment}:{self.name}"
+        return f"{self.organization.name}:{self.environment}:{self.name}"
 
     @classmethod
     def generate_raw_key(cls, environment: str) -> str:
@@ -256,7 +256,7 @@ class OrganizationInvitation(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.invitee_email} @ {self.organization_id} ({self.status})"
+        return f"{self.invitee_email} @ {self.organization.name} ({self.status})"
 
     def save(self, *args, **kwargs):
         if self.invitee_email:

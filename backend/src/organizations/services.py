@@ -403,6 +403,20 @@ class OrganizationInvitationService:
         invitation = resolve_invitation(raw_token)
         if invitation is None:
             raise ValidationError({"token": "Invalid invitation token."})
+        return self._finalize_accept(invitation, user)
+
+    @transaction.atomic
+    def accept_my_invitation(self, *, invitation_id, user) -> OrganizationInvitation:
+        invitation = OrganizationInvitation.objects.filter(
+            pk=invitation_id, invitee_email=user.email.strip().lower()
+        ).first()
+        if invitation is None:
+            raise ValidationError({"detail": "Invitation not found."})
+        return self._finalize_accept(invitation, user)
+
+    def _finalize_accept(
+        self, invitation: OrganizationInvitation, user
+    ) -> OrganizationInvitation:
         if invitation.status == OrganizationInvitation.Status.REVOKED:
             raise ValidationError({"detail": "This invitation has been revoked."})
         if invitation.status == OrganizationInvitation.Status.ACCEPTED:
