@@ -49,6 +49,8 @@ class OrganizationSerializer(serializers.ModelSerializer):
 
 
 class OrganizationCreateSerializer(serializers.ModelSerializer):
+    slug = serializers.CharField(required=False, allow_blank=True)
+
     class Meta:
         model = Organization
         fields = (
@@ -60,6 +62,7 @@ class OrganizationCreateSerializer(serializers.ModelSerializer):
             "nomba_client_id",
             "nomba_client_secret",
         )
+        validators = []  # Remove model-level unique-together validation
 
     def validate_allowed_ips(self, value):
         return Organization._normalize_allowed_ips(value)

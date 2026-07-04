@@ -90,10 +90,13 @@ class OrganizationService {
     await api.delete(BackendRoutes.orgMemberships.detail(membershipId));
   }
 
-  async invitations(): Promise<OrganizationInvitation[]> {
-    const response = await api.get<ListResponse<OrganizationInvitation>>(
-      BackendRoutes.orgInvitations.base,
-    );
+  async invitations(
+    organizationId?: string,
+  ): Promise<OrganizationInvitation[]> {
+    const url = organizationId
+      ? `${BackendRoutes.orgInvitations.base}?organization=${organizationId}`
+      : BackendRoutes.orgInvitations.base;
+    const response = await api.get<ListResponse<OrganizationInvitation>>(url);
     return unwrapList(response.data);
   }
 

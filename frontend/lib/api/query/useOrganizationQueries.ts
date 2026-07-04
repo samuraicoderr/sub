@@ -3,11 +3,13 @@ import { organizationService } from "@/lib/api/services/OrganizationService";
 import type {
   OrganizationAPIKey,
   OrganizationInvitation,
+  OrganizationRoleType,
 } from "@/lib/api/types/organizations.types";
 
 const keys = {
   apiKeys: ["api-keys"] as const,
   security: ["organization-security"] as const,
+  invitations: (orgId: string) => ["invitations", orgId] as const,
 };
 
 export function useApiKeys(enabled = true) {
@@ -82,5 +84,51 @@ export function useRotateApiKey() {
   return useMutation({
     mutationFn: (id: string) => organizationService.rotateApiKey(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.apiKeys }),
+  });
+}
+
+/* ================================================================
+   Invitations
+   ================================================================ */
+export function useOrganizationInvitations(
+  organizationId: string | null | undefined,
+) {
+  return useQuery<OrganizationInvitation[]>({
+    queryKey: keys.invitations(organizationId || ""),
+    queryFn: () => organizationService.invitations(organizationId!),
+    enabled: !!organizationId,
+  });
+}
+
+export function useCreateOrganizationInvitation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      organization: string;
+      invitee_email: string;
+      role: OrganizationRoleType;
+    }) => organizationService.createInvitation(payload),
+    onSuccess: (_, vars) =>
+      qc.invalidateQueries({ queryKey: keys.invitations(vars.organization) }),
+  });
+}
+
+export function useRevokeOrganizationInvitation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { id: string; organizationId: string }) =>
+      organizationService.revokeInvitation(args.id),
+    onSuccess: (_, vars) =>
+      qc.invalidateQueries({ queryKey: keys.invitations(vars.organizationId) }),
+  });
+}
+
+export function useResendOrganizationInvitation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { id: string; organizationId: string }) =>
+      organizationService.resendInvitation(args.id),
+    onSuccess: (_, vars) =>
+      qc.invalidateQueries({ queryKey: keys.invitations(vars.organizationId) }),
   });
 }
