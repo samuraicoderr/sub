@@ -54,12 +54,13 @@ from src.payment_gateway.subscription_engine.services import (
 
 
 class DashboardModelViewSet(ServiceBackedModelViewSet):
-    """Base dashboard viewset: session auth + active organization membership."""
+    """Base dashboard viewset: session auth + active organization membership. For authenticated org members accessing the dashboard."""
 
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
 
 class CustomerDashboardViewSet(DashboardModelViewSet):
+    """Manage customers from the dashboard. View and update customer records for billing management."""
     serializer_class = CustomerSerializer
     service_class = CustomerService
 
@@ -68,6 +69,7 @@ class CustomerDashboardViewSet(DashboardModelViewSet):
 
 
 class PlanDashboardViewSet(DashboardModelViewSet):
+    """Manage pricing plans from the dashboard. Create and configure plans for your products."""
     serializer_class = PlanSerializer
     service_class = PlanService
 
@@ -76,6 +78,7 @@ class PlanDashboardViewSet(DashboardModelViewSet):
 
 
 class SubscriptionDashboardViewSet(DashboardModelViewSet):
+    """Manage subscriptions from the dashboard. View, cancel, reactivate, and change plans for customer subscriptions."""
     serializer_class = SubscriptionSerializer
     service_class = SubscriptionService
 
@@ -86,6 +89,7 @@ class SubscriptionDashboardViewSet(DashboardModelViewSet):
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, *args, **kwargs):
+        """Cancel a subscription from the dashboard. Use at_period_end for graceful cancellation."""
         subscription = self.get_object()
         service = self.get_service()
         subscription = service.cancel(
@@ -95,6 +99,7 @@ class SubscriptionDashboardViewSet(DashboardModelViewSet):
 
     @action(detail=True, methods=["post"])
     def reactivate(self, request, *args, **kwargs):
+        """Reactivate a canceled or unpaid subscription from the dashboard."""
         subscription = self.get_object()
         payment_method = None
         if request.data.get("payment_method"):
@@ -107,6 +112,7 @@ class SubscriptionDashboardViewSet(DashboardModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="change-plan")
     def change_plan(self, request, *args, **kwargs):
+        """Change subscription plan from the dashboard with proration calculation."""
         subscription = self.get_object()
         plan = Plan.objects.get(
             pk=request.data["plan"], organization=request.organization
@@ -128,6 +134,7 @@ class InvoiceDashboardViewSet(
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
+    """View invoices from the dashboard. Read-only access to billing records with void action."""
     serializer_class = InvoiceSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -138,6 +145,7 @@ class InvoiceDashboardViewSet(
 
     @action(detail=True, methods=["post"])
     def void(self, request, *args, **kwargs):
+        """Void an invoice from the dashboard. Marks as void and prevents payment."""
         invoice = self.get_object()
         service = InvoiceService(organization=request.organization, actor=request.user)
         invoice = service.void(invoice)
@@ -145,6 +153,7 @@ class InvoiceDashboardViewSet(
 
 
 class PaymentDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+    """View payment attempts from the dashboard. Read-only access to payment history and outcomes."""
     serializer_class = PaymentSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -155,6 +164,7 @@ class PaymentDashboardViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class DunningAttemptDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+    """View dunning retry attempts from the dashboard. Read-only access to payment recovery efforts."""
     serializer_class = DunningAttemptSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -165,6 +175,7 @@ class DunningAttemptDashboardViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class EntitlementDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+    """View feature entitlements from the dashboard. Read-only access to customer feature grants."""
     serializer_class = EntitlementSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -179,6 +190,7 @@ class WebhookEndpointDashboardViewSet(
     mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
+    """Manage webhook endpoints from the dashboard. Configure event notification destinations."""
     serializer_class = WebhookEndpointSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -211,6 +223,7 @@ class WebhookEndpointDashboardViewSet(
 
 
 class WebhookEventDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+    """View webhook event delivery history from the dashboard. Read-only access to event delivery status."""
     serializer_class = WebhookEventSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -219,6 +232,7 @@ class WebhookEventDashboardViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class CouponDashboardViewSet(DashboardModelViewSet):
+    """Manage coupons from the dashboard. Create and manage promotional discount codes."""
     serializer_class = CouponSerializer
     service_class = CouponService
 
@@ -227,12 +241,14 @@ class CouponDashboardViewSet(DashboardModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="redeem")
     def redeem(self, request, *args, **kwargs):
+        """Redeem a coupon from the dashboard. Validates and applies the discount."""
         coupon = self.get_object()
         coupon = self.get_service().redeem(coupon)
         return Response(self.get_serializer(coupon).data)
 
 
 class AuditLogDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+    """View audit log trail from the dashboard. Read-only access to state change history for compliance."""
     serializer_class = AuditLogSerializer
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 
@@ -243,7 +259,7 @@ class AuditLogDashboardViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class DashboardSummaryViewSet(viewsets.ViewSet):
-    """High-level metrics for the dashboard overview page."""
+    """High-level metrics for the dashboard overview page. Returns MRR, subscription counts, customer counts, and recent activity."""
 
     permission_classes = [IsAuthenticated, IsOrganizationMember]
 

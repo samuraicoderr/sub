@@ -60,7 +60,7 @@ from src.payment_gateway.subscription_engine.services import (
 
 
 class OrgScopedModelViewSet(ServiceBackedModelViewSet):
-    """Public API surface: API-key auth, organization resolved from the key."""
+    """Public API surface: API-key auth, organization resolved from the key. Base class for all developer API endpoints."""
 
     permission_classes = [IsAPIKeyAuthenticated]
 
@@ -69,6 +69,7 @@ class OrgScopedModelViewSet(ServiceBackedModelViewSet):
 
 
 class CustomerViewSet(OrgScopedModelViewSet):
+    """Manage customers - billable end-users. Supports CRUD operations and payment method management."""
     serializer_class = CustomerSerializer
     service_class = CustomerService
 
@@ -77,6 +78,7 @@ class CustomerViewSet(OrgScopedModelViewSet):
 
     @action(detail=True, methods=["get", "post"], url_path="payment-methods")
     def payment_methods(self, request, *args, **kwargs):
+        """GET: List payment methods for a customer. POST: Attach a new payment method (card, bank debit, or mandate)."""
         customer = self.get_object()
         if request.method.lower() == "get":
             serializer = PaymentMethodSerializer(
@@ -101,6 +103,7 @@ class CustomerViewSet(OrgScopedModelViewSet):
         url_path=r"payment-methods/(?P<payment_method_id>[^/.]+)",
     )
     def delete_payment_method(self, request, payment_method_id=None, **kwargs):
+        """Detach a payment method from a customer. Marks as inactive and removes default status."""
         customer = self.get_object()
         payment_method = PaymentMethod.objects.get(
             pk=payment_method_id, customer=customer, organization=request.organization
@@ -116,7 +119,8 @@ class CustomerViewSet(OrgScopedModelViewSet):
         methods=["post"],
         url_path=r"payment-methods/(?P<payment_method_id>[^/.]+)/set-default",
     )
-    def set_default_payment_method(self, request, payment_method_id=None, **kwargs):
+    set_default_payment_method(self, request, payment_method_id=None, **kwargs):
+        """Set a payment method as the default for automatic charges."""
         customer = self.get_object()
         payment_method = PaymentMethod.objects.get(
             pk=payment_method_id, customer=customer, organization=request.organization
@@ -129,6 +133,7 @@ class CustomerViewSet(OrgScopedModelViewSet):
 
 
 class PlanViewSet(OrgScopedModelViewSet):
+    """Manage pricing plans. Define what you sell and its pricing structure."""
     serializer_class = PlanSerializer
     service_class = PlanService
 
@@ -137,6 +142,7 @@ class PlanViewSet(OrgScopedModelViewSet):
 
 
 class SubscriptionViewSet(OrgScopedModelViewSet):
+    """Manage subscriptions - the contract between customer and plan. Supports cancel, reactivate, and plan change operations."""
     serializer_class = SubscriptionSerializer
     service_class = SubscriptionService
 
@@ -145,6 +151,7 @@ class SubscriptionViewSet(OrgScopedModelViewSet):
 
     @action(detail=True, methods=["post"])
     def cancel(self, request, *args, **kwargs):
+        """Cancel a subscription. Use at_period_end=true for graceful cancellation at renewal."""
         subscription = self.get_object()
         service = self.get_service()
         subscription = service.cancel(
@@ -154,6 +161,7 @@ class SubscriptionViewSet(OrgScopedModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="reactivate")
     def reactivate(self, request, *args, **kwargs):
+        """Reactivate a canceled or unpaid subscription. Optionally update payment method."""
         subscription = self.get_object()
         payment_method = None
         if request.data.get("payment_method"):
@@ -166,6 +174,7 @@ class SubscriptionViewSet(OrgScopedModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="change-plan")
     def change_plan(self, request, *args, **kwargs):
+        """Change subscription plan with proration. Supports immediate, next_cycle, or none proration modes."""
         subscription = self.get_object()
         plan = Plan.objects.get(
             pk=request.data["plan"], organization=request.organization
@@ -190,6 +199,7 @@ class InvoiceViewSet(
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
+    """Manage invoices - financial records of what is owed per billing cycle. Read-only with void and pay actions."""
     serializer_class = InvoiceSerializer
     permission_classes = [IsAPIKeyAuthenticated]
 
@@ -198,6 +208,7 @@ class InvoiceViewSet(
 
     @action(detail=True, methods=["post"], url_path="void")
     def void(self, request, *args, **kwargs):
+        """Void an invoice. Marks as void and prevents payment. Use for correcting errors."""
         invoice = self.get_object()
         service = InvoiceService(
             organization=request.organization, actor=getattr(request, "user", None)
@@ -207,6 +218,7 @@ class InvoiceViewSet(
 
     @action(detail=True, methods=["post"], url_path="pay")
     def pay(self, request, *args, **kwargs):
+        """Manually trigger payment for an open invoice using a specified payment method. Supports card and mandate payments."""
         invoice = self.get_object()
         payment_method = PaymentMethod.objects.get(
             pk=request.data["payment_method"], organization=request.organization
@@ -250,6 +262,7 @@ class InvoiceViewSet(
 
 
 class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
+    """View payment attempts and their outcomes. Read-only for audit and reconciliation."""
     serializer_class = PaymentSerializer
     permission_classes = [IsAPIKeyAuthenticated]
 
@@ -258,6 +271,7 @@ class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class DunningAttemptViewSet(viewsets.ReadOnlyModelViewSet):
+    """View dunning retry attempts and their status. Read-only for monitoring payment recovery."""
     serializer_class = DunningAttemptSerializer
     permission_classes = [IsAPIKeyAuthenticated]
 
@@ -266,6 +280,7 @@ class DunningAttemptViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class EntitlementViewSet(viewsets.ReadOnlyModelViewSet):
+    """View feature entitlements granted to customers based on their subscriptions. Read-only for access control verification."""
     serializer_class = EntitlementSerializer
     permission_classes = [IsAPIKeyAuthenticated]
 
@@ -280,6 +295,7 @@ class WebhookEndpointViewSet(
     mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
+    """Manage webhook endpoints for receiving event notifications. Supports create, list, retrieve, and delete."""
     serializer_class = WebhookEndpointSerializer
     permission_classes = [IsAPIKeyAuthenticated]
 
@@ -307,6 +323,7 @@ class WebhookEndpointViewSet(
 
 
 class WebhookEventViewSet(viewsets.ReadOnlyModelViewSet):
+    """View webhook event delivery history. Read-only with retry action for failed deliveries."""
     permission_classes = [IsAPIKeyAuthenticated]
     serializer_class = WebhookEventSerializer
 
@@ -315,6 +332,7 @@ class WebhookEventViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="retry")
     def retry(self, request, *args, **kwargs):
+        """Retry delivery of a failed webhook event. Increments attempt count and sets status to pending."""
         event = self.get_object()
         event.status = WebhookEvent.Status.PENDING
         event.attempt_count += 1
@@ -323,6 +341,7 @@ class WebhookEventViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class CouponViewSet(OrgScopedModelViewSet):
+    """Manage discount coupons for promotional pricing. Supports CRUD and redeem operations."""
     serializer_class = CouponSerializer
     service_class = CouponService
 
@@ -331,12 +350,14 @@ class CouponViewSet(OrgScopedModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="redeem")
     def redeem(self, request, *args, **kwargs):
+        """Redeem a coupon. Validates active status, expiry, and redemption limit before applying."""
         coupon = self.get_object()
         coupon = self.get_service().redeem(coupon)
         return Response(self.get_serializer(coupon).data)
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+    """View audit log trail of all state changes. Read-only for compliance and debugging."""
     permission_classes = [IsAPIKeyAuthenticated]
     serializer_class = AuditLogSerializer
 
