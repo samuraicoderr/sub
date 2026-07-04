@@ -7,7 +7,7 @@ frontend:
 
 backend:
 	$(MAKE) -C ./backend runserver
-
+ 
 diff-staged:
 	git diff --cached > ./a.diff
 	code ./a.diff
