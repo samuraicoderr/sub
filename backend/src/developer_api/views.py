@@ -119,7 +119,7 @@ class CustomerViewSet(OrgScopedModelViewSet):
         methods=["post"],
         url_path=r"payment-methods/(?P<payment_method_id>[^/.]+)/set-default",
     )
-    set_default_payment_method(self, request, payment_method_id=None, **kwargs):
+    def set_default_payment_method(self, request, payment_method_id=None, **kwargs):
         """Set a payment method as the default for automatic charges."""
         customer = self.get_object()
         payment_method = PaymentMethod.objects.get(
