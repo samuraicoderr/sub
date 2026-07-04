@@ -229,7 +229,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 # trottle this endponit
     @action(detail=False, methods=["post"], throttle_classes=[NormalThrottle])
     def check_username(self, request):
-        """Check if a username is available."""
+        """Check if a username is available during onboarding. Returns availability status for the requested username."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -245,6 +245,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="join_waitlist")
     def join_waitlist(self, request):
+        """Add an email to the waitlist. Sends confirmation email and appends to spreadsheet."""
         serializer = WaitListSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"]
@@ -276,6 +277,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="login")
     def login(self, request):
+        """Authenticate user with email and password. Returns JWT tokens if credentials are valid. Triggers MFA flow if enabled."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -289,10 +291,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
     
     @action(detail=False, methods=["post"])
     def register(self, request):
-        """
-        Register a new user account.
-        Returns the created user and advances onboarding to the first real step.
-        """
+        """Register a new user account with email and password. Validates password strength and starts onboarding flow."""
         serializer = CreateUserSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         validated = serializer.validated_data
@@ -342,7 +341,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         url_path="mfa/challenge",
     )
     def mfa_challenge(self, request):
-        """Initiate an MFA challenge for the user associated with the provided MFA session token."""
+        """Initiate MFA challenge after login. Returns challenge data for the selected MFA method (TOTP, push, or WebAuthn)."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -360,7 +359,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         url_path="mfa/verify",
     )
     def mfa_verify(self, request):
-        """Verify the response to an MFA challenge using the provided MFA session token."""
+        """Verify MFA challenge response. Returns JWT tokens on successful verification."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -385,13 +384,13 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["get"], url_path="mfa/methods")
     def mfa_methods(self, request):
-        """Return the available MFA methods for the authenticated user."""
+        """List available MFA methods for the authenticated user (TOTP, push, WebAuthn)."""
         methods = get_available_methods(request.user)
         return Response({"available_methods": methods}, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["post"], url_path="mfa/setup/totp")
     def mfa_setup_totp(self, request):
-        """Initiate TOTP setup for the authenticated user and return the provisioning URI."""
+        """Begin TOTP (authenticator app) setup. Returns provisioning URI for QR code scanning. Requires password confirmation."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -403,7 +402,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="mfa/verify/totp")
     def mfa_verify_totp(self, request):
-        """Verify the TOTP code provided by the user during TOTP setup."""
+        """Verify TOTP code to complete authenticator app setup. Enables MFA on success."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -415,7 +414,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="mfa/setup/webauthn")
     def mfa_setup_webauthn(self, request):
-        """Initiate WebAuthn setup for the authenticated user and return the challenge and credential options."""
+        """Register a WebAuthn (hardware key/biometric) credential for MFA."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -436,7 +435,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         url_path="mfa/verify/webauthn",
     )
     def mfa_verify_webauthn(self, request):
-        """Verify the WebAuthn assertion provided by the user during the MFA challenge flow."""
+        """Verify WebAuthn assertion during MFA challenge. Returns JWT tokens on success."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -459,7 +458,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="mfa/push/register-device")
     def mfa_register_push_device(self, request):
-        """Register a push notification device for MFA challenges. Requires the device token and platform."""
+        """Register a device for push notification MFA challenges. Used for approve/deny login prompts."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -481,10 +480,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["get"], url_path="mfa/authapp/qr-image/(?P<token>.*)")
     def authapp_qrimage(self, request, token):
-        """
-        Renders a QR code PNG for the given short-lived signed token.
-        Used by email clients or frontends that cannot render otpauth URIs directly.
-        """
+        """Render QR code PNG for TOTP setup. Use the signed token from request_authapp_qr_code endpoint."""
         user_id = verify_signed_token(token, max_age=300)
         if not user_id:
             raise NotFound({"error": "QR code expired or invalid"})
@@ -497,12 +493,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="mfa/authapp/request_qr_code")
     def request_authapp_qr_code(self, request):
-        """
-        Returns a short-lived signed URL for the QR image and the raw otpauth URI.
-
-        Prefer the `qrcode_uri` — render the QR yourself on the frontend.
-        **DO NOT store the QR code or URI in localStorage or any browser storage.**
-        """
+        """Get signed QR code URL and otpauth URI for TOTP setup. Requires password confirmation. Use qrcode_uri to render QR on frontend."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -528,11 +519,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="onboarding/get_onboarding_token")
     def get_onboarding_token(self, request):
-        """
-        Authenticate the user and return an onboarding token.
-        Only works while onboarding is incomplete.
-        Token expires after `settings.ONBOARDING_TOKEN_EXPIRY_TIME_SECONDS`.
-        """
+        """Get onboarding token to continue incomplete onboarding flow. Requires email and password. Token is short-lived."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -551,10 +538,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="onboarding/get_user_data")
     def get_onboarding_user_data(self, request):
-        """
-        Get current user data during onboarding using onboarding token.
-        Returns user's current field values and onboarding status.
-        """
+        """Fetch user's current onboarding data and status. Use to pre-fill onboarding forms."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -572,11 +556,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="onboarding/exchange_onboarding_tokens_for_login_tokens")
     def exchange_onboarding_tokens_for_login_tokens(self, request):
-        """
-        Exchange valid onboarding tokens for regular JWT auth tokens.
-        Used when the user has just completed onboarding.
-
-        """
+        """Exchange completed onboarding token for JWT auth tokens. Call this after finishing all onboarding steps."""
         # Since a user with completed onboarding process can't generate another onboarding token this is safish
         # but once we once we return the real deal we shouldn't do it again.
         serializer = self.get_serializer_class()(data=request.data)
@@ -593,19 +573,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="onboarding/set_user_basic_info")
     def set_user_basic_info(self, request):
-        """
-        Set the user's basic information during onboarding.
-        stuff like
-        ```json
-        {
-            "first_name": "Alice",
-            "last_name": "Smith",
-            "password": "...",
-            ...
-        }
-        ```
-        These are actually collected during registration it's only ever needed if the user uses oauth to signup and we didn't get enough info from the provider.
-        """
+        """Set basic user info during onboarding (name, password). Used for OAuth signups where provider didn't return full info."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -637,16 +605,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="onboarding/set_password")
     def set_password(self, request):
-        """Set the user's password during onboarding.
-        
-        This is needed especially when we don't want to use `set_user_basic_info` because we already have the users info and only need the password since that endpoint collects both
-        ```json
-        {
-            "onboarding_token": "...",
-            "password": "..."
-        }
-        ```
-        """
+        """Set password during onboarding. Use when user info is already known and only password is needed."""
 
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -677,10 +636,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
     
     @action(detail=False, methods=["post"], url_path="onboarding/set_username")
     def set_username(self, request):
-        """
-        Set the user's username during onboarding.
-        Requires a valid onboarding token. Advances onboarding on success.
-        """
+        """Set username during onboarding. Validates uniqueness. Auto-generates if not provided."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -724,10 +680,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         parser_classes=[MultiPartParser, FormParser, FileUploadParser],
     )
     def set_profile_picture(self, request):
-        """
-        Upload profile picture during onboarding.
-        Requires a valid onboarding token. Advances onboarding on success.
-        """
+        """Upload profile picture during onboarding. Accepts multipart form data."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -760,7 +713,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         url_path="onboarding/email/send_email_verification_otp",
     )
     def send_email_verification_otp(self, request):
-        """Send a verification OTP to the user's email address."""
+        """Send OTP to user's email for verification. Required during onboarding. Rate limited."""
         serializer = EmailVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -782,10 +735,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         url_path="onboarding/email/check_email_verification_otp",
     )
     def check_email_verification_otp(self, request):
-        """
-        Verify the email OTP. On success, marks email as verified and
-        advances onboarding. Raises ValidationError on invalid/expired OTP.
-        """
+        """Verify email OTP. Marks email as verified and advances onboarding on success."""
         serializer = EmailVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -827,7 +777,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         url_path="onboarding/phone/send_phone_verification_otp",
     )
     def send_phone_verification_otp(self, request):
-        """Send a verification OTP to the user's phone number."""
+        """Send OTP to user's phone for verification. Required during onboarding. Rate limited."""
         serializer = PhoneVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -850,10 +800,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         url_path="onboarding/phone/check_phone_verification_otp",
     )
     def check_phone_verification_otp(self, request):
-        """
-        Verify the phone OTP. On success, marks phone as verified and
-        advances onboarding. Raises ValidationError on invalid/expired OTP.
-        """
+        """Verify phone OTP. Marks phone as verified and advances onboarding on success."""
         serializer = PhoneVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -889,10 +836,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="onboarding/organization/create_organization")
     def create_organization(self, request):
-        """
-        Create an organization for the user during onboarding.
-        Requires a valid onboarding token. Advances onboarding on success.
-        """
+        """Create organization during onboarding. User becomes owner. Advances onboarding on success."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -926,10 +870,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="onboarding/organization/fetch_organization_invites")
     def fetch_organization_invites(self, request):
-        """
-        Fetch pending organization invites for the user during onboarding.
-        Requires a valid onboarding token. Does not advance onboarding.
-        """
+        """Fetch pending organization invites for the user. Allows joining existing org instead of creating new one."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -951,7 +892,7 @@ class AuthRouterViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="onboarding/organization/accept_or_reject_organization_invite")
     def accept_or_reject_organization_invite(self, request):
-        """Accept or reject an organization invite during onboarding."""
+        """Accept or decline a pending organization invite. Advances onboarding on success."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -1013,7 +954,7 @@ class SecurityViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["put"], url_path="password")
     def password_reset(self, request):
-        """Change password for an authenticated user who knows their current password."""
+        """Change password for authenticated user. Requires current password for verification. Validates password strength."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -1043,10 +984,7 @@ class SecurityViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         url_path="password/send_forgot_password_otp",
     )
     def send_forgot_password_otp(self, request):
-        """
-        Send a password-reset OTP to the user's email or phone.
-        Always responds with 200 to avoid leaking account existence.
-        """
+        """Send password reset OTP to email or phone. Always returns 200 for security (doesn't leak account existence)."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -1079,7 +1017,7 @@ class SecurityViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
         url_path="password/reset_forgot_password",
     )
     def reset_forgot_password(self, request):
-        """Reset password using an OTP sent to email or phone."""
+        """Reset password using OTP sent to email or phone. Validates OTP and password strength."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -1119,10 +1057,7 @@ class SecurityViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     @action(detail=False, methods=["post"], url_path="2fa/reset_recovery_codes")
     def reset_recovery_codes(self, request):
-        """
-        Regenerate all recovery codes for the authenticated user.
-        Requires password confirmation. Codes are shown once and never again.
-        """
+        """Regenerate recovery codes for MFA backup. Requires password confirmation. Codes are only shown once - save them securely."""
         serializer = self.get_serializer_class()(data=request.data)
         serializer.is_valid(raise_exception=True)
 

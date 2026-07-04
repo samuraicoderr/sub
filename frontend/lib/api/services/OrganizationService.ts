@@ -17,56 +17,60 @@ function unwrapList<T>(data: ListResponse<T>): T[] {
 
 class OrganizationService {
   async list(): Promise<Organization[]> {
-    const response = await api.get<ListResponse<Organization>>(BackendRoutes.organizations.base);
+    const response = await api.get<ListResponse<Organization>>(
+      BackendRoutes.organizations.base,
+    );
     return unwrapList(response.data);
   }
 
   async get(organizationId: string): Promise<Organization> {
     const response = await api.get<Organization>(
-      BackendRoutes.organizations.detail(organizationId)
+      BackendRoutes.organizations.detail(organizationId),
     );
     return response.data;
   }
 
   async listMine(): Promise<Organization[]> {
     const response = await api.get<ListResponse<Organization>>(
-      BackendRoutes.organizations.mine
+      BackendRoutes.organizations.mine,
     );
     return unwrapList(response.data);
   }
 
   async update(
     organizationId: string,
-    payload: UpdateOrganizationPayload
+    payload: UpdateOrganizationPayload,
   ): Promise<Organization> {
     const response = await api.patch<Organization>(
       BackendRoutes.organizations.detail(organizationId),
-      payload
+      payload,
     );
     return response.data;
   }
 
-  async rotateWebhookSecret(organizationId: string): Promise<{ webhook_secret: string }> {
+  async rotateWebhookSecret(
+    organizationId: string,
+  ): Promise<{ webhook_secret: string }> {
     const response = await api.post<{ webhook_secret: string }>(
-      BackendRoutes.organizations.rotateWebhookSecret(organizationId)
+      BackendRoutes.organizations.rotateWebhookSecret(organizationId),
     );
     return response.data;
   }
 
   async memberships(): Promise<OrganizationMembership[]> {
     const response = await api.get<ListResponse<OrganizationMembership>>(
-      BackendRoutes.orgMemberships.base
+      BackendRoutes.orgMemberships.base,
     );
     return unwrapList(response.data);
   }
 
   async updateMembership(
     membershipId: string,
-    payload: { role: string }
+    payload: { role: string },
   ): Promise<OrganizationMembership> {
     const response = await api.patch<OrganizationMembership>(
       BackendRoutes.orgMemberships.detail(membershipId),
-      payload
+      payload,
     );
     return response.data;
   }
@@ -77,17 +81,17 @@ class OrganizationService {
 
   async invitations(): Promise<OrganizationInvitation[]> {
     const response = await api.get<ListResponse<OrganizationInvitation>>(
-      BackendRoutes.orgInvitations.base
+      BackendRoutes.orgInvitations.base,
     );
     return unwrapList(response.data);
   }
 
   async createInvitation(
-    payload: OrganizationInvitationCreatePayload
+    payload: OrganizationInvitationCreatePayload,
   ): Promise<OrganizationInvitation> {
     const response = await api.post<OrganizationInvitation>(
       BackendRoutes.orgInvitations.base,
-      payload
+      payload,
     );
     return response.data;
   }
@@ -102,7 +106,7 @@ class OrganizationService {
 
   async listApiKeys(): Promise<OrganizationAPIKey[]> {
     const response = await api.get<ListResponse<OrganizationAPIKey>>(
-      BackendRoutes.orgApiKeys.base
+      BackendRoutes.orgApiKeys.base,
     );
     return unwrapList(response.data);
   }
@@ -114,7 +118,7 @@ class OrganizationService {
   }): Promise<OrganizationAPIKey> {
     const response = await api.post<OrganizationAPIKey>(
       BackendRoutes.orgApiKeys.base,
-      payload
+      payload,
     );
     return response.data;
   }
@@ -125,17 +129,9 @@ class OrganizationService {
 
   async rotateApiKey(keyId: string): Promise<OrganizationAPIKey> {
     const response = await api.post<OrganizationAPIKey>(
-      BackendRoutes.orgApiKeys.rotate(keyId)
+      BackendRoutes.orgApiKeys.rotate(keyId),
     );
     return response.data;
-  }
-
-  async auditLogs(query?: Record<string, unknown>): Promise<Record<string, unknown>[]> {
-    const response = await api.get<ListResponse<Record<string, unknown>>>(
-      BackendRoutes.dashboard.auditLogs,
-      { params: query }
-    );
-    return unwrapList(response.data);
   }
 }
 
