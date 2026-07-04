@@ -27,6 +27,7 @@ type NavItem = {
   href: string;
   icon: LucideIcon;
   permission?: "payments" | "members" | "settings";
+  account?: boolean;
 };
 
 type SidebarProps = {

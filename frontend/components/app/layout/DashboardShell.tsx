@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Search,
   Settings,
+  User,
   Users,
   Webhook,
   Zap,
@@ -27,57 +28,90 @@ import EmptyOrgShell from "@/components/app/layout/EmptyOrgShell";
 import appConfig from "@/lib/appconfig";
 
 export const dashboardNavItems = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Customers", href: "/dashboard/customers", icon: Users },
-  { label: "Plans", href: "/dashboard/plans", icon: Zap },
-  { label: "Subscriptions", href: "/dashboard/subscriptions", icon: RotateCcw },
-  { label: "Invoices", href: "/dashboard/invoices", icon: Receipt },
+  {
+    label: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+    account: false,
+  },
+  {
+    label: "Customers",
+    href: "/dashboard/customers",
+    icon: Users,
+    account: false,
+  },
+  { label: "Plans", href: "/dashboard/plans", icon: Zap, account: false },
+  {
+    label: "Subscriptions",
+    href: "/dashboard/subscriptions",
+    icon: RotateCcw,
+    account: false,
+  },
+  {
+    label: "Invoices",
+    href: "/dashboard/invoices",
+    icon: Receipt,
+    account: false,
+  },
   {
     label: "Payments",
     href: "/dashboard/payments",
     icon: CreditCard,
     permission: "payments" as const,
+    account: false,
   },
   {
     label: "Dunning",
     href: "/dashboard/dunning",
     icon: Bell,
     permission: "payments" as const,
+    account: false,
   },
   {
     label: "Webhooks",
     href: "/dashboard/webhooks",
     icon: Webhook,
     permission: "settings" as const,
+    account: false,
   },
   {
     label: "API Keys",
     href: "/dashboard/api-keys",
     icon: KeyRound,
     permission: "settings" as const,
+    account: false,
   },
   {
     label: "Organization",
     href: "/dashboard/organization",
     icon: Building,
     permission: "settings" as const,
+    account: false,
   },
   {
     label: "Team",
     href: FrontendRoutes.dashboardRoutes.teams,
     icon: Users,
     permission: "members" as const,
+    account: false,
   },
   {
     label: "Notifications",
     href: FrontendRoutes.dashboardRoutes.notifications,
     icon: Bell,
+    account: true,
+  },
+  {
+    label: "Profile",
+    href: FrontendRoutes.dashboardRoutes.profile,
+    icon: User,
+    account: true,
   },
   {
     label: "Settings",
     href: FrontendRoutes.dashboardRoutes.settings,
     icon: Settings,
-    permission: "settings" as const,
+    account: true,
   },
 ];
 
@@ -109,10 +143,16 @@ function getTitle(pathname: string) {
 function DashboardChrome({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
-  const { isOrgless, refresh, isLoading: orgLoading } = useOrganization();
+  const { isOrgless, refresh } = useOrganization();
 
+  // Without an organization, show the onboarding shell. It renders the
+  // create/join-org experience on /dashboard and the actual page content
+  // (Profile, Settings, Notifications) on account routes so the UI still
+  // changes when navigating.
   if (isOrgless) {
-    return <EmptyOrgShell onOrganizationCreated={refresh} />;
+    return (
+      <EmptyOrgShell onOrganizationCreated={refresh}>{children}</EmptyOrgShell>
+    );
   }
 
   return (
