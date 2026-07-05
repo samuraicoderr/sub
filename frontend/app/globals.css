@@ -2,6 +2,8 @@
 @import 'tailwind-scrollbar-hide/v4';
 @import "./default.css";
 
+@custom-variant dark (&:is(.dark *));
+
 :root {
   --background: #fbfaf7;
   --foreground: #1b2520;
