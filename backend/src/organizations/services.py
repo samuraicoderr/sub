@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import re
+import secrets
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from src.organizations.models import (
@@ -107,6 +108,12 @@ class OrganizationService:
         nomba_client_secret: str = "",
         webhook_secret: str | None = None,
     ) -> Organization:
+        # If the slug is already taken, append a short random suffix.
+        # This mimics Vercel-style auto-disambiguation so users never have to
+        # cycle through available names — they pick an org name and go.
+        if Organization.objects.filter(slug=slug).exists():
+            suffix = secrets.token_hex(4)  # 8 hex chars, e.g. "a1b2c3d4"
+            slug = f"{slug}_{suffix}"
         organization = Organization(
             name=name,
             slug=slug,
