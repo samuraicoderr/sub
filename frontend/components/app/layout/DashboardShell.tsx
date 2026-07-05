@@ -20,7 +20,10 @@ import {
 } from "lucide-react";
 import { ProtectedRoute } from "@/lib/api/auth/authContext";
 import { FrontendRoutes } from "@/lib/api/FrontendRoutes";
+import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import Sidebar from "@/components/app/layout/Sidebar";
+import NotificationBell from "@/components/app/fragments/NotificationBell";
+import EmptyOrgShell from "@/components/app/layout/EmptyOrgShell";
 import appConfig from "@/lib/appconfig";
 
 export const dashboardNavItems = [
@@ -66,6 +69,11 @@ export const dashboardNavItems = [
     permission: "members" as const,
   },
   {
+    label: "Notifications",
+    href: FrontendRoutes.dashboardRoutes.notifications,
+    icon: Bell,
+  },
+  {
     label: "Settings",
     href: FrontendRoutes.dashboardRoutes.settings,
     icon: Settings,
@@ -101,6 +109,11 @@ function getTitle(pathname: string) {
 function DashboardChrome({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const { isOrgless, refresh, isLoading: orgLoading } = useOrganization();
+
+  if (isOrgless) {
+    return <EmptyOrgShell onOrganizationCreated={refresh} />;
+  }
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#f9fafb] font-sans text-primary-bold">
@@ -138,13 +151,14 @@ function DashboardChrome({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="hidden min-w-0 items-center gap-3 md:flex">
-            <div className="flex h-10 w-[280px] items-center gap-2 border border-[#e5e7eb] bg-white px-3 text-sm text-[#9ca3af]">
+          <div className="flex items-center gap-3">
+            <div className="hidden h-10 w-[280px] items-center gap-2 border border-[#e5e7eb] bg-white px-3 text-sm text-[#9ca3af] md:flex">
               <Search size={16} />
               <span className="truncate">
                 Search customers, subscriptions, invoices
               </span>
             </div>
+            <NotificationBell />
           </div>
         </header>
 

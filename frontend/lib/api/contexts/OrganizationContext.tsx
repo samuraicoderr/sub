@@ -34,13 +34,17 @@ type OrganizationContextValue = {
   canManageMembers: boolean;
   canManageSettings: boolean;
   canManagePayments: boolean;
+  /** True when the user has no organization memberships at all. */
+  isOrgless: boolean;
   setActiveOrganization: (organizationId: string) => Promise<void>;
   hasPermission: () => boolean;
   loadOrganizations: () => Promise<void>;
   refresh: () => Promise<void>;
 };
 
-const OrganizationContext = createContext<OrganizationContextValue | undefined>(undefined);
+const OrganizationContext = createContext<OrganizationContextValue | undefined>(
+  undefined,
+);
 
 function readStoredOrganizationId(): string | null {
   if (typeof window === "undefined") return null;
@@ -56,9 +60,7 @@ function storeOrganizationId(organizationId: string | null) {
   }
 }
 
-function pickInitialOrganizationId(
-  memberships: OrganizationMembership[]
-) {
+function pickInitialOrganizationId(memberships: OrganizationMembership[]) {
   const validIds = new Set(memberships.map((m) => m.organization));
   const stored = readStoredOrganizationId();
   if (stored && validIds.has(stored)) return stored;
@@ -69,7 +71,9 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading: authLoading, user } = useAuth();
   const [memberships, setMemberships] = useState<OrganizationMembership[]>([]);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [activeOrganizationId, setActiveOrganizationId] = useState<string | null>(null);
+  const [activeOrganizationId, setActiveOrganizationId] = useState<
+    string | null
+  >(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -98,7 +102,11 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       setActiveOrganizationId(nextActiveId);
       storeOrganizationId(nextActiveId);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Could not load workspaces.");
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Could not load workspaces.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -111,12 +119,17 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   }, [authLoading, loadOrganizations, user?.id]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
+    if (
+      typeof window === "undefined" ||
+      typeof BroadcastChannel === "undefined"
+    ) {
       return;
     }
 
     const channel = new BroadcastChannel(CHANNEL_NAME);
-    channel.onmessage = (event: MessageEvent<{ type?: string; organizationId?: string }>) => {
+    channel.onmessage = (
+      event: MessageEvent<{ type?: string; organizationId?: string }>,
+    ) => {
       if (event.data?.type === "ORG_SWITCH" && event.data.organizationId) {
         setActiveOrganizationId(event.data.organizationId);
         storeOrganizationId(event.data.organizationId);
@@ -128,7 +141,9 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
 
   const setActiveOrganization = useCallback(
     async (organizationId: string) => {
-      const hasAccess = memberships.some((m) => m.organization === organizationId);
+      const hasAccess = memberships.some(
+        (m) => m.organization === organizationId,
+      );
       if (!hasAccess) {
         throw new Error("You do not have access to that workspace.");
       }
@@ -137,37 +152,40 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       storeOrganizationId(organizationId);
       setError(null);
 
-      if (typeof window !== "undefined" && typeof BroadcastChannel !== "undefined") {
+      if (
+        typeof window !== "undefined" &&
+        typeof BroadcastChannel !== "undefined"
+      ) {
         const channel = new BroadcastChannel(CHANNEL_NAME);
         channel.postMessage({ type: "ORG_SWITCH", organizationId });
         channel.close();
       }
     },
-    [memberships]
+    [memberships],
   );
 
   const activeOrganization = useMemo(
     () => organizations.find((org) => org.id === activeOrganizationId) ?? null,
-    [activeOrganizationId, organizations]
+    [activeOrganizationId, organizations],
   );
 
   const activeMembership = useMemo(
-    () => memberships.find((m) => m.organization === activeOrganizationId) ?? null,
-    [activeOrganizationId, memberships]
+    () =>
+      memberships.find((m) => m.organization === activeOrganizationId) ?? null,
+    [activeOrganizationId, memberships],
   );
 
-  const hasPermission = useCallback(
-    () => {
-      if (!activeMembership) return false;
-      const role = activeMembership.role;
-      return role === "owner" || role === "admin";
-    },
-    [activeMembership]
-  );
+  const hasPermission = useCallback(() => {
+    if (!activeMembership) return false;
+    const role = activeMembership.role;
+    return role === "owner" || role === "admin";
+  }, [activeMembership]);
 
   const roleType = activeMembership?.role ?? null;
   const isOwner = roleType === "owner";
   const isAdmin = roleType === "admin" || isOwner;
+
+  const isOrgless = !authLoading && !isLoading && memberships.length === 0;
 
   const value = useMemo<OrganizationContextValue>(
     () => ({
@@ -184,6 +202,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       canManageMembers: isAdmin,
       canManageSettings: isAdmin,
       canManagePayments: isAdmin,
+      isOrgless,
       setActiveOrganization,
       hasPermission,
       loadOrganizations,
@@ -198,22 +217,29 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
       hasPermission,
       isAdmin,
       isLoading,
+      isOrgless,
       isOwner,
       loadOrganizations,
       memberships,
       organizations,
       roleType,
       setActiveOrganization,
-    ]
+    ],
   );
 
-  return <OrganizationContext.Provider value={value}>{children}</OrganizationContext.Provider>;
+  return (
+    <OrganizationContext.Provider value={value}>
+      {children}
+    </OrganizationContext.Provider>
+  );
 }
 
 export function useOrganization() {
   const context = useContext(OrganizationContext);
   if (!context) {
-    throw new Error("useOrganization must be used within an OrganizationProvider");
+    throw new Error(
+      "useOrganization must be used within an OrganizationProvider",
+    );
   }
   return context;
 }

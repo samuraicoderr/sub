@@ -8,6 +8,7 @@ import type {
   Payment,
   WebhookEndpoint,
   DashboardSummary,
+  DunningAttempt,
 } from "@/lib/api/types/billing.types";
 
 /* ================================================================
@@ -21,6 +22,7 @@ const keys = {
   payments: (orgId: string) => ["payments", orgId] as const,
   webhooks: (orgId: string) => ["webhooks", orgId] as const,
   summary: (orgId: string) => ["summary", orgId] as const,
+  dunning: (orgId: string) => ["dunning", orgId] as const,
 };
 
 /* ================================================================
@@ -78,6 +80,14 @@ export function useDashboardSummary(organizationId: string | null | undefined) {
   return useQuery<DashboardSummary>({
     queryKey: keys.summary(organizationId || ""),
     queryFn: () => billingService.summary(organizationId!),
+    enabled: !!organizationId,
+  });
+}
+
+export function useDunningAttempts(organizationId: string | null | undefined) {
+  return useQuery<DunningAttempt[]>({
+    queryKey: keys.dunning(organizationId || ""),
+    queryFn: () => billingService.listDunningAttempts(organizationId!),
     enabled: !!organizationId,
   });
 }

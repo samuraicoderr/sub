@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Check,
   LogOut,
+  Plus,
   Users,
   X,
   type LucideIcon,
@@ -17,6 +18,7 @@ import appConfig from "@/lib/appconfig";
 import { useRequiredAuth } from "@/lib/api/auth/authContext";
 import { FrontendRoutes } from "@/lib/api/FrontendRoutes";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
+import { useCreateOrganization } from "@/lib/api/query";
 import { cn } from "@/lib/utils";
 import { SmartAvatar } from "@/components/ui/SmartAvatar";
 
@@ -52,12 +54,17 @@ export default function Sidebar({
     canManagePayments,
     canManageSettings,
     setActiveOrganization,
+    refresh,
   } = useOrganization();
 
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false);
   const [workspaceSwitchError, setWorkspaceSwitchError] = useState<
     string | null
   >(null);
+  const [createOrgOpen, setCreateOrgOpen] = useState(false);
+  const [newOrgName, setNewOrgName] = useState("");
+  const [createOrgError, setCreateOrgError] = useState<string | null>(null);
+  const createOrg = useCreateOrganization();
 
   const userName =
     user?.username ||
@@ -176,6 +183,18 @@ export default function Sidebar({
               );
             })}
 
+            <button
+              type="button"
+              onClick={() => {
+                setWorkspaceMenuOpen(false);
+                setCreateOrgOpen(true);
+              }}
+              className="mt-1 flex w-full items-center gap-2 border-t border-[#e5e7eb] px-3 py-2 text-sm font-medium text-primary transition hover:bg-[#f9fafb]"
+            >
+              <Plus size={14} />
+              Create organization
+            </button>
+
             {workspaceSwitchError && (
               <p className="border-t border-[#e5e7eb] px-3 py-2 text-xs text-red-600">
                 {workspaceSwitchError}
@@ -233,6 +252,94 @@ export default function Sidebar({
           Sign out
         </button>
       </div>
+
+      {/* Create Organization Modal */}
+      {createOrgOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-semibold text-slate-900">
+              Create organization
+            </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Start a new workspace. You will be the owner.
+            </p>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setCreateOrgError(null);
+                if (!newOrgName.trim()) return;
+                try {
+                  await createOrg.mutateAsync({
+                    name: newOrgName.trim(),
+                    slug:
+                      newOrgName
+                        .toLowerCase()
+                        .replace(/[^a-z0-9\s-]/g, "")
+                        .replace(/\s+/g, "-")
+                        .slice(0, 50) || undefined,
+                  });
+                  setNewOrgName("");
+                  setCreateOrgOpen(false);
+                  await refresh();
+                } catch (err) {
+                  setCreateOrgError(
+                    err instanceof Error
+                      ? err.message
+                      : "Could not create organization.",
+                  );
+                }
+              }}
+              className="mt-5 space-y-4"
+            >
+              <div>
+                <label
+                  htmlFor="new-org-name"
+                  className="block text-sm font-medium text-slate-700"
+                >
+                  Organization name
+                </label>
+                <input
+                  id="new-org-name"
+                  type="text"
+                  value={newOrgName}
+                  onChange={(e) => setNewOrgName(e.target.value)}
+                  placeholder="Acme Inc."
+                  className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#7e91a2] focus:outline-none focus:ring-1 focus:ring-[#7e91a2]"
+                  autoFocus
+                />
+              </div>
+
+              {createOrgError && (
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                  {createOrgError}
+                </div>
+              )}
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreateOrgOpen(false);
+                    setNewOrgName("");
+                    setCreateOrgError(null);
+                  }}
+                  className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={createOrg.isPending || !newOrgName.trim()}
+                  className="flex-1 rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-bold disabled:opacity-60"
+                >
+                  {createOrg.isPending ? "Creating..." : "Create"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

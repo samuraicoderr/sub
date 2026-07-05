@@ -37,6 +37,17 @@ class OrganizationService {
     return unwrapList(response.data);
   }
 
+  async create(payload: {
+    name: string;
+    slug?: string;
+  }): Promise<Organization> {
+    const response = await api.post<Organization>(
+      BackendRoutes.organizations.base,
+      payload,
+    );
+    return response.data;
+  }
+
   async update(
     organizationId: string,
     payload: UpdateOrganizationPayload,
@@ -84,6 +95,23 @@ class OrganizationService {
       BackendRoutes.orgInvitations.base,
     );
     return unwrapList(response.data);
+  }
+
+  async myInvitations(): Promise<OrganizationInvitation[]> {
+    const response = await api.get<OrganizationInvitation[]>(
+      `${BackendRoutes.orgInvitations.base}my_invitations/`,
+    );
+    return Array.isArray(response.data) ? response.data : [];
+  }
+
+  async acceptMyInvitation(
+    invitationId: string,
+  ): Promise<OrganizationInvitation> {
+    const response = await api.post<OrganizationInvitation>(
+      `${BackendRoutes.orgInvitations.base}accept_my_invitation/`,
+      { invitation_id: invitationId },
+    );
+    return response.data;
   }
 
   async createInvitation(
