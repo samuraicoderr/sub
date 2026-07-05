@@ -2,6 +2,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.http import JsonResponse
 from django.urls import include, path, re_path, reverse_lazy
+
 from django.views.generic.base import RedirectView
 from drf_spectacular.views import (
     SpectacularAPIView,
@@ -106,6 +107,7 @@ swagger_urls = [
 
 
 urlpatterns += [
+    path("api/nomba/", include("src.payment_gateway.nomba_webhooks.urls", namespace="nomba_webhooks")),
     *super_lazy_path("api/v1/", shared_routers, use_tag_as_default_namespace=False),
 ]
 urlpatterns += swagger_urls

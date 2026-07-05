@@ -6,7 +6,6 @@ from urllib.parse import urlencode
 
 import requests
 
-
 DEFAULT_BASE_URL = "https://api.nomba.com"
 
 
@@ -21,7 +20,9 @@ class NombaConfigurationError(NombaError):
 class NombaResponseError(NombaError):
     """Raised when Nomba returns a non-success HTTP response."""
 
-    def __init__(self, message: str, *, status_code: int | None = None, payload: Any = None):
+    def __init__(
+        self, message: str, *, status_code: int | None = None, payload: Any = None
+    ):
         super().__init__(message)
         self.status_code = status_code
         self.payload = payload
@@ -112,7 +113,9 @@ class NombaClient:
     def revoke_access_token(self, *, access_token: str | None = None) -> dict[str, Any]:
         payload = {
             "clientId": self._required("client_id", self.client_id),
-            "access_token": self._required("access_token", access_token or self.access_token),
+            "access_token": self._required(
+                "access_token", access_token or self.access_token
+            ),
         }
         response = self._request(
             "POST",
@@ -124,7 +127,9 @@ class NombaClient:
         )
         return response
 
-    def submit_customer_card_details(self, payload: dict[str, Any], *, account_id: str | None = None) -> dict[str, Any]:
+    def submit_customer_card_details(
+        self, payload: dict[str, Any], *, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "POST",
             "/v1/checkout/checkout-card-detail",
@@ -132,7 +137,9 @@ class NombaClient:
             account_id=account_id,
         )
 
-    def submit_customer_card_otp(self, payload: dict[str, Any], *, account_id: str | None = None) -> dict[str, Any]:
+    def submit_customer_card_otp(
+        self, payload: dict[str, Any], *, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "POST",
             "/v1/checkout/checkout-card-otp",
@@ -140,7 +147,9 @@ class NombaClient:
             account_id=account_id,
         )
 
-    def get_user_saved_cards(self, order_reference: str, *, otp: str, account_id: str | None = None) -> dict[str, Any]:
+    def get_user_saved_cards(
+        self, order_reference: str, *, otp: str, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "GET",
             f"/v1/checkout/user-card/{order_reference}",
@@ -148,7 +157,9 @@ class NombaClient:
             account_id=account_id,
         )
 
-    def request_otp_before_saving_card(self, payload: dict[str, Any], *, account_id: str | None = None) -> dict[str, Any]:
+    def request_otp_before_saving_card(
+        self, payload: dict[str, Any], *, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "POST",
             "/v1/checkout/user-card/auth",
@@ -169,11 +180,104 @@ class NombaClient:
             account_id=account_id,
         )
 
-    def cancel_checkout_transaction(self, payload: dict[str, Any], *, account_id: str | None = None) -> dict[str, Any]:
+    def cancel_checkout_transaction(
+        self, payload: dict[str, Any], *, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "POST",
             "/v1/checkout/transaction/cancel",
             json=payload,
+            account_id=account_id,
+        )
+
+    def create_checkout_order(
+        self,
+        payload: dict[str, Any],
+        *,
+        account_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Create a hosted checkout order and return {checkoutLink, orderReference}."""
+        return self._request(
+            "POST",
+            "/v1/checkout/order",
+            json=payload,
+            account_id=account_id,
+        )
+
+    def cancel_checkout_order(
+        self,
+        order_reference: str,
+        *,
+        account_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Cancel a pending checkout order by order reference."""
+        return self._request(
+            "POST",
+            "/v1/checkout/order/cancel",
+            json={"orderReference": order_reference},
+            account_id=account_id,
+        )
+
+    def refund_checkout_order(
+        self,
+        payload: dict[str, Any],
+        *,
+        account_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Refund a completed checkout transaction (production only)."""
+        return self._request(
+            "POST",
+            "/v1/checkout/refund",
+            json=payload,
+            account_id=account_id,
+        )
+
+    def charge_tokenized_card(
+        self,
+        payload: dict[str, Any],
+        *,
+        account_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Charge a previously tokenized card using its tokenKey."""
+        return self._request(
+            "POST",
+            "/v1/checkout/tokenized-card-payment",
+            json=payload,
+            account_id=account_id,
+        )
+
+    def verify_transaction(
+        self,
+        *,
+        order_reference: str | None = None,
+        transaction_ref: str | None = None,
+        account_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Verify a checkout transaction by orderReference or transactionRef."""
+        params: dict[str, Any] = {}
+        if order_reference:
+            params["orderReference"] = order_reference
+        if transaction_ref:
+            params["transactionRef"] = transaction_ref
+        return self._request(
+            "GET",
+            "/v1/transactions/accounts/single",
+            params=params or None,
+            account_id=account_id,
+        )
+
+    def fetch_checkout_transaction(
+        self,
+        *,
+        id_type: str,
+        id: str,
+        account_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Fetch full checkout transaction details (production only)."""
+        return self._request(
+            "GET",
+            "/v1/checkout/transaction",
+            params={"idType": id_type, "id": id},
             account_id=account_id,
         )
 
@@ -189,14 +293,18 @@ class NombaClient:
             account_id=account_id,
         )
 
-    def get_order_details(self, order_reference: str, *, account_id: str | None = None) -> dict[str, Any]:
+    def get_order_details(
+        self, order_reference: str, *, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "GET",
             f"/v1/checkout/order/{order_reference}",
             account_id=account_id,
         )
 
-    def create_direct_debit(self, payload: dict[str, Any], *, account_id: str | None = None) -> dict[str, Any]:
+    def create_direct_debit(
+        self, payload: dict[str, Any], *, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "POST",
             "/v1/direct-debits",
@@ -204,7 +312,9 @@ class NombaClient:
             account_id=account_id,
         )
 
-    def debit_mandate(self, payload: dict[str, Any], *, account_id: str | None = None) -> dict[str, Any]:
+    def debit_mandate(
+        self, payload: dict[str, Any], *, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "POST",
             "/v1/direct-debits/debit-mandate",
@@ -335,14 +445,18 @@ class NombaClient:
             account_id=account_id,
         )
 
-    def fetch_parent_account_balance(self, *, account_id: str | None = None) -> dict[str, Any]:
+    def fetch_parent_account_balance(
+        self, *, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "GET",
             "/v1/accounts/balance",
             account_id=account_id,
         )
 
-    def fetch_parent_account_details(self, *, account_id: str | None = None) -> dict[str, Any]:
+    def fetch_parent_account_details(
+        self, *, account_id: str | None = None
+    ) -> dict[str, Any]:
         return self._request(
             "GET",
             "/v1/accounts/parent",
@@ -419,7 +533,9 @@ class NombaClient:
         payload = self._parse_response(response)
         if not response.ok:
             message = self._build_error_message(payload, response.status_code)
-            raise NombaResponseError(message, status_code=response.status_code, payload=payload)
+            raise NombaResponseError(
+                message, status_code=response.status_code, payload=payload
+            )
         return payload
 
     def _send_request(
@@ -450,7 +566,9 @@ class NombaClient:
     def _build_url(self, path: str, *, params: dict[str, Any] | None = None) -> str:
         url = f"{self.base_url}/{path.lstrip('/')}"
         if params:
-            filtered = [(key, value) for key, value in params.items() if value is not None]
+            filtered = [
+                (key, value) for key, value in params.items() if value is not None
+            ]
             if filtered:
                 url = f"{url}?{urlencode(filtered, doseq=True)}"
         return url
@@ -507,7 +625,9 @@ class NombaClient:
         data = response.get("data") or {}
         access_token = data.get("access_token")
         if not access_token:
-            raise NombaResponseError("Nomba did not return an access token.", payload=response)
+            raise NombaResponseError(
+                "Nomba did not return an access token.", payload=response
+            )
         return TokenPair(
             access_token=access_token,
             refresh_token=data.get("refresh_token"),

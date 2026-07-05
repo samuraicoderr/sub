@@ -6,8 +6,8 @@ from datetime import timedelta
 from typing import Iterable
 
 from django.conf import settings
-from django.core.exceptions import ValidationError
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -20,10 +20,8 @@ class Organization(models.Model):
     slug = models.SlugField(max_length=255, unique=True)
     is_active = models.BooleanField(default=True)
     webhook_secret = models.CharField(max_length=255, blank=True, default="")
-    nomba_account_id = models.UUIDField(null=True, blank=True)
-    nomba_client_id = models.CharField(max_length=255, blank=True, default="")
-    nomba_client_secret = models.CharField(max_length=255, blank=True, default="")
     allowed_ips = models.JSONField(default=list, blank=True)
+    settlement_settings = models.JSONField(default=dict, blank=True)
     settings = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -58,7 +56,9 @@ class Organization(models.Model):
                 try:
                     ipaddress.ip_address(value)
                 except ValueError as exc:
-                    raise ValidationError({"allowed_ips": f"Invalid IP or network: {value}"}) from exc
+                    raise ValidationError(
+                        {"allowed_ips": f"Invalid IP or network: {value}"}
+                    ) from exc
                 normalized.append(value)
         return normalized
 
@@ -96,6 +96,18 @@ class Organization(models.Model):
             "final_status": settings_dict.get("final_status", "unpaid"),
         }
 
+    @property
+    def settlement_settings_dict(self) -> dict:
+        settings_dict = self.settlement_settings or {}
+        return {
+            "allow_settlement_bank_api_creation": settings_dict.get(
+                "allow_settlement_bank_api_creation", False
+            ),
+            "allow_non_admin_settlement_bank_creation": settings_dict.get(
+                "allow_non_admin_settlement_bank_creation", False
+            ),
+        }
+
     def rotate_webhook_secret(self) -> str:
         self.webhook_secret = secrets.token_urlsafe(32)
         self.save(update_fields=["webhook_secret", "updated_at"])
@@ -121,8 +133,14 @@ class OrganizationMembership(models.Model):
         VIEWER = "viewer", "Viewer"
 
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="memberships")
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="organization_memberships")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="memberships"
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="organization_memberships",
+    )
     role = models.CharField(max_length=32, choices=Role.choices, default=Role.VIEWER)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -158,7 +176,9 @@ class OrganizationAPIKey(models.Model):
         SANDBOX = "sandbox", "Sandbox"
 
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="api_keys")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="api_keys"
+    )
     name = models.CharField(max_length=255)
     environment = models.CharField(max_length=16, choices=Environment.choices)
     key_prefix = models.CharField(max_length=32, db_index=True)
@@ -219,7 +239,9 @@ class OrganizationInvitation(models.Model):
         EXPIRED = "expired", "Expired"
 
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="invitations")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="invitations"
+    )
     invited_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -235,10 +257,16 @@ class OrganizationInvitation(models.Model):
         related_name="organization_invitations_accepted",
     )
     invitee_email = models.EmailField(db_index=True)
-    role = models.CharField(max_length=32, choices=OrganizationMembership.Role.choices, default=OrganizationMembership.Role.VIEWER)
+    role = models.CharField(
+        max_length=32,
+        choices=OrganizationMembership.Role.choices,
+        default=OrganizationMembership.Role.VIEWER,
+    )
     token_prefix = models.CharField(max_length=32, db_index=True)
     token_hash = models.CharField(max_length=255)
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING
+    )
     expires_at = models.DateTimeField()
     accepted_at = models.DateTimeField(null=True, blank=True)
     revoked_at = models.DateTimeField(null=True, blank=True)
@@ -252,7 +280,10 @@ class OrganizationInvitation(models.Model):
             models.Index(fields=["organization", "invitee_email"]),
         ]
         constraints = [
-            models.UniqueConstraint(fields=["organization", "invitee_email", "status"], name="uniq_org_invite_email_status"),
+            models.UniqueConstraint(
+                fields=["organization", "invitee_email", "status"],
+                name="uniq_org_invite_email_status",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -318,9 +349,9 @@ def resolve_invitation(raw_token: str) -> OrganizationInvitation | None:
     if not raw_token:
         return None
     prefix = raw_token[:16]
-    candidates = OrganizationInvitation.objects.select_related("organization", "invited_by", "accepted_by").filter(
-        token_prefix=prefix
-    )
+    candidates = OrganizationInvitation.objects.select_related(
+        "organization", "invited_by", "accepted_by"
+    ).filter(token_prefix=prefix)
     for candidate in candidates:
         if candidate.verify_token(raw_token):
             return candidate

@@ -17,7 +17,7 @@ from src.organizations.models import (
     OrganizationMembership,
     resolve_invitation,
 )
-from src.payment_gateway.subscription_engine.models import AuditLog
+from src.payment_gateway.subscription_engine.models import AuditLog, SettlementBank
 
 User = get_user_model()
 
@@ -103,9 +103,6 @@ class OrganizationService:
         slug: str,
         allowed_ips: list[str] | None = None,
         settings: dict | None = None,
-        nomba_account_id=None,
-        nomba_client_id: str = "",
-        nomba_client_secret: str = "",
         webhook_secret: str | None = None,
     ) -> Organization:
         # If the slug is already taken, append a short random suffix.
@@ -119,9 +116,6 @@ class OrganizationService:
             slug=slug,
             allowed_ips=allowed_ips or [],
             settings=settings or {},
-            nomba_account_id=nomba_account_id,
-            nomba_client_id=nomba_client_id or "",
-            nomba_client_secret=nomba_client_secret or "",
             webhook_secret=webhook_secret or "",
         )
         organization.save()
@@ -152,9 +146,6 @@ class OrganizationService:
             slug=slug,
             allowed_ips=[],
             settings={},
-            nomba_account_id=None,
-            nomba_client_id="",
-            nomba_client_secret="",
         )
         organization.save()
 
@@ -217,11 +208,35 @@ class OrganizationService:
     @transaction.atomic
     def update(self, organization: Organization, **fields) -> Organization:
         self._require_manage_access(organization)
+        if "settlement_settings" in fields:
+            self._validate_settlement_settings(fields["settlement_settings"])
         for key, value in fields.items():
             if value is not None:
                 setattr(organization, key, value)
         organization.save()
         return organization
+
+    @staticmethod
+    def _validate_settlement_settings(settings: dict | None) -> None:
+        if settings is None:
+            return
+        if not isinstance(settings, dict):
+            raise ValidationError(
+                {"settlement_settings": "Settlement settings must be a JSON object."}
+            )
+        allowed_keys = {
+            "allow_settlement_bank_api_creation",
+            "allow_non_admin_settlement_bank_creation",
+        }
+        for key in settings:
+            if key not in allowed_keys:
+                raise ValidationError(
+                    {"settlement_settings": f"Unknown settlement setting: {key}"}
+                )
+            if not isinstance(settings[key], bool):
+                raise ValidationError(
+                    {"settlement_settings": f"{key} must be a boolean."}
+                )
 
     @transaction.atomic
     def deactivate(self, organization: Organization) -> Organization:
@@ -477,6 +492,18 @@ class OrganizationAPIKeyService:
         self._require_manage_access(organization)
         if environment not in OrganizationAPIKey.Environment.values:
             raise ValidationError({"environment": "Invalid API key environment."})
+        if environment == OrganizationAPIKey.Environment.LIVE:
+            has_settlement_bank = SettlementBank.objects.filter(
+                organization=organization, deleted_at__isnull=True
+            ).exists()
+            if not has_settlement_bank:
+                raise ValidationError(
+                    {
+                        "environment": (
+                            "At least one settlement bank is required before creating a live API key."
+                        )
+                    }
+                )
         api_key, raw_key = OrganizationAPIKey.create_key(
             organization=organization,
             name=name,

@@ -7,6 +7,25 @@ from rest_framework.permissions import BasePermission
 from src.organizations.models import ip_allowed, resolve_api_key
 
 
+class CanCreateSettlementBank(BasePermission):
+    """Allow settlement-bank write operations only when the org enables them.
+
+    For the developer_api surface the caller is an API key, so we only check
+    the `allow_settlement_bank_api_creation` toggle. The dashboard surface
+    should enforce the non-admin variant separately via request.user membership.
+    """
+
+    message = "Settlement bank creation is not enabled for this organization."
+
+    def has_permission(self, request, view):
+        organization = getattr(request, "organization", None)
+        if not organization:
+            return False
+        return organization.settlement_settings_dict.get(
+            "allow_settlement_bank_api_creation", False
+        )
+
+
 class IsAPIKeyAuthenticated(BasePermission):
     message = "A valid API key is required."
 
@@ -37,4 +56,3 @@ class IsAPIKeyAuthenticated(BasePermission):
         if forwarded:
             return forwarded.split(",")[0].strip()
         return request.META.get("REMOTE_ADDR")
-

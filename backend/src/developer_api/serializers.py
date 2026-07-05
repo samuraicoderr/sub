@@ -13,6 +13,7 @@ from src.payment_gateway.subscription_engine.models import (
     Payment,
     PaymentMethod,
     Plan,
+    SettlementBank,
     Subscription,
     WebhookEndpoint,
     WebhookEvent,
@@ -37,6 +38,10 @@ class CustomerSerializer(OrganizationScopedSerializer):
 
 
 class PlanSerializer(OrganizationScopedSerializer):
+    settlement_bank_id = serializers.PrimaryKeyRelatedField(
+        queryset=SettlementBank.objects.all(), source="settlement_bank", required=False, allow_null=True
+    )
+
     class Meta:
         model = Plan
         fields = (
@@ -49,6 +54,7 @@ class PlanSerializer(OrganizationScopedSerializer):
             "interval_count",
             "trial_period_days",
             "is_active",
+            "settlement_bank_id",
             "metadata",
             "deleted_at",
             "created_at",
@@ -88,7 +94,14 @@ class SubscriptionSerializer(OrganizationScopedSerializer):
         ("payment_method", PaymentMethod),
     )
     customer = serializers.PrimaryKeyRelatedField(queryset=Customer.objects.all())
-    plan = serializers.PrimaryKeyRelatedField(queryset=Plan.objects.all())
+    plan = serializers.PrimaryKeyRelatedField(
+        queryset=Plan.objects.all(), required=False, allow_null=True
+    )
+    amount = serializers.IntegerField(required=False, allow_null=True)
+    currency = serializers.CharField(required=False, default="NGN")
+    interval = serializers.ChoiceField(choices=Plan.Interval.choices, required=False, allow_null=True)
+    interval_count = serializers.IntegerField(required=False, allow_null=True)
+    settlement_bank = serializers.JSONField(required=False, allow_null=True)
     payment_method = serializers.PrimaryKeyRelatedField(
         queryset=PaymentMethod.objects.all(), required=False, allow_null=True
     )
@@ -101,6 +114,10 @@ class SubscriptionSerializer(OrganizationScopedSerializer):
             "customer",
             "plan",
             "status",
+            "amount",
+            "currency",
+            "interval",
+            "interval_count",
             "current_period_start",
             "current_period_end",
             "trial_start",
@@ -108,6 +125,9 @@ class SubscriptionSerializer(OrganizationScopedSerializer):
             "canceled_at",
             "cancel_at_period_end",
             "payment_method",
+            "checkout_url",
+            "checkout_reference",
+            "settlement_bank",
             "idempotency_key",
             "metadata",
             "created_at",
@@ -122,6 +142,9 @@ class SubscriptionSerializer(OrganizationScopedSerializer):
             "trial_start",
             "trial_end",
             "canceled_at",
+            "payment_method",
+            "checkout_url",
+            "checkout_reference",
             "created_at",
             "updated_at",
         )
@@ -319,6 +342,31 @@ class WebhookEventSerializer(ObjectSerializer):
             "updated_at",
         )
         read_only_fields = fields
+
+
+class SettlementBankSerializer(ObjectSerializer):
+    class Meta:
+        model = SettlementBank
+        fields = (
+            "id",
+            "object",
+            "name",
+            "bank_code",
+            "account_number",
+            "account_name",
+            "is_default",
+            "metadata",
+            "deleted_at",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = (
+            "id",
+            "object",
+            "deleted_at",
+            "created_at",
+            "updated_at",
+        )
 
 
 class CouponSerializer(ObjectSerializer):

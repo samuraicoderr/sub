@@ -92,7 +92,9 @@ def _queue_webhook_event(organization, event_type: str, payload: dict):
     """Create pending WebhookEvent records for every active endpoint."""
     from .models import WebhookEndpoint, WebhookEvent
 
-    for endpoint in WebhookEndpoint.objects.filter(organization=organization, is_active=True):
+    for endpoint in WebhookEndpoint.objects.filter(
+        organization=organization, is_active=True
+    ):
         WebhookEvent.objects.create(
             organization=organization,
             event_type=event_type,
@@ -112,7 +114,12 @@ def _mark_dunning_outcome(*, attempt, success: bool, payment, organization):
     atomic unit.
     """
     from .models import DunningAttempt, Subscription
-    from .services import DunningService, InvoiceService, PaymentService
+    from .services import (
+        DunningService,
+        InvoiceService,
+        PaymentService,
+        SettlementService,
+    )
 
     now = timezone.now()
     retry_settings = organization.retry_settings
@@ -132,10 +139,19 @@ def _mark_dunning_outcome(*, attempt, success: bool, payment, organization):
             payment, nomba_reference=_extract_nomad_reference(last_response)
         )
         InvoiceService(organization=organization, actor=None).mark_paid(attempt.invoice)
+        try:
+            SettlementService(organization=organization, actor=None).settle(
+                payment, subscription
+            )
+        except Exception:
+            logger.exception("Settlement failed for dunning payment %s", payment.id)
         _queue_webhook_event(
             organization,
             "subscription.reactivated",
-            {"subscription_id": str(subscription.id), "invoice_id": str(attempt.invoice_id)},
+            {
+                "subscription_id": str(subscription.id),
+                "invoice_id": str(attempt.invoice_id),
+            },
         )
         return
 
@@ -180,7 +196,14 @@ def renew_subscriptions(self):
       - On failure: transition to past_due and create the first dunning attempt.
     """
     from .models import Subscription
-    from .services import DunningService, InvoiceService, PaymentService
+    from .services import (
+        DunningService,
+        InvoiceService,
+        PaymentService,
+        SettlementService,
+        _period_end,
+        _subscription_billing_terms,
+    )
 
     now = timezone.now()
     due_subscriptions = Subscription.objects.filter(
@@ -202,11 +225,14 @@ def renew_subscriptions(self):
                 payment_service = PaymentService(organization=organization, actor=None)
 
                 new_period_start = subscription.current_period_end
-                new_period_end = _period_end(new_period_start, subscription.plan)
+                amount, currency, interval, interval_count = (
+                    _subscription_billing_terms(subscription)
+                )
+                new_period_end = _period_end(new_period_start, interval, interval_count)
 
                 invoice = invoice_service.create(
                     subscription=subscription,
-                    amount_due=subscription.plan.amount,
+                    amount_due=amount,
                     due_date=now,
                     period_start=new_period_start,
                     period_end=new_period_end,
@@ -232,20 +258,37 @@ def renew_subscriptions(self):
                 payment.save(update_fields=["metadata"])
 
                 if _is_nomad_success(response):
-                    payment_service.succeed(payment, nomba_reference=_extract_nomad_reference(response))
+                    payment_service.succeed(
+                        payment, nomba_reference=_extract_nomad_reference(response)
+                    )
                     invoice_service.mark_paid(invoice)
+                    try:
+                        SettlementService(organization=organization, actor=None).settle(
+                            payment, subscription
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Settlement failed for renewal payment %s", payment.id
+                        )
                     subscription.current_period_start = new_period_start
                     subscription.current_period_end = new_period_end
                     was_trialing = subscription.status == Subscription.Status.TRIALING
                     subscription.status = Subscription.Status.ACTIVE
                     subscription.save(
-                        update_fields=["current_period_start", "current_period_end", "status"]
+                        update_fields=[
+                            "current_period_start",
+                            "current_period_end",
+                            "status",
+                        ]
                     )
                     if was_trialing:
                         _queue_webhook_event(
                             organization,
                             "subscription.activated",
-                            {"subscription_id": str(subscription.id), "invoice_id": str(invoice.id)},
+                            {
+                                "subscription_id": str(subscription.id),
+                                "invoice_id": str(invoice.id),
+                            },
                         )
                     succeeded += 1
                 else:
@@ -296,7 +339,13 @@ def execute_dunning(self):
     pending_attempts = DunningAttempt.objects.filter(
         status=DunningAttempt.Status.PENDING,
         scheduled_at__lte=now,
-    ).select_related("invoice", "subscription", "subscription__plan", "subscription__payment_method", "organization")
+    ).select_related(
+        "invoice",
+        "subscription",
+        "subscription__plan",
+        "subscription__payment_method",
+        "organization",
+    )
 
     processed = 0
     succeeded = 0
@@ -315,7 +364,9 @@ def execute_dunning(self):
 
                 payment = attempt.payment
                 if not payment:
-                    payment = PaymentService(organization=organization, actor=None).create(
+                    payment = PaymentService(
+                        organization=organization, actor=None
+                    ).create(
                         invoice=attempt.invoice,
                         payment_method=payment_method,
                         amount=attempt.invoice.amount_due,
@@ -421,7 +472,9 @@ def dispatch_webhooks(self):
                     event.next_retry_at = None
                     permanently_failed += 1
                 else:
-                    event.next_retry_at = _calculate_webhook_retry_at(event.attempt_count)
+                    event.next_retry_at = _calculate_webhook_retry_at(
+                        event.attempt_count
+                    )
                     retried += 1
 
             event.signature = signature
@@ -484,31 +537,6 @@ def expire_incomplete_subscriptions(self):
             )
 
     return {"expired": expired_count, "errors": errors}
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-
-def _period_end(start, plan):
-    """Mirror of services._period_end to avoid circular imports."""
-    from calendar import monthrange
-    from datetime import timedelta
-
-    def add_months(dt, months):
-        year = dt.year + (dt.month - 1 + months) // 12
-        month = (dt.month - 1 + months) % 12 + 1
-        day = min(dt.day, monthrange(year, month)[1])
-        return dt.replace(year=year, month=month, day=day)
-
-    if plan.interval == "weekly":
-        return start + timedelta(days=7 * plan.interval_count)
-    if plan.interval == "monthly":
-        return add_months(start, plan.interval_count)
-    if plan.interval == "annual":
-        return add_months(start, 12 * plan.interval_count)
-    return start + timedelta(days=plan.interval_count)
 
 
 def _resolve_endpoint_secret(event) -> str:
