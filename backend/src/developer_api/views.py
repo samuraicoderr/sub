@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from src.developer_api.permissions import CanCreateSettlementBank, IsAPIKeyAuthenticated
 from src.developer_api.serializers import (
@@ -20,6 +22,7 @@ from src.developer_api.serializers import (
     SubscriptionSerializer,
     WebhookEndpointSerializer,
     WebhookEventSerializer,
+    WhoAmISerializer,
 )
 from src.lib.django.viewsets import ServiceBackedModelViewSet
 from src.payment_gateway.subscription_engine.models import (
@@ -396,3 +399,22 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         from src.payment_gateway.subscription_engine.models import AuditLog
 
         return AuditLog.objects.filter(organization=self.request.organization)
+
+
+class WhoAmIView(APIView):
+    """Return details about the authenticated API key and its organization.
+
+    Merchants can use this endpoint to test that an API key is working and to
+    confirm which organization and environment the key belongs to.
+    """
+
+    permission_classes = [IsAPIKeyAuthenticated]
+
+    @extend_schema(tags=["developer_api"], responses={200: WhoAmISerializer})
+    def get(self, request, *args, **kwargs):
+        api_key = getattr(request, "api_key", None)
+        organization = getattr(request, "organization", None)
+        serializer = WhoAmISerializer(
+            {"api_key": api_key, "organization": organization}
+        )
+        return Response(serializer.data)
