@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { Copy, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
+import { organizationService } from "@/lib/api/services/OrganizationService";
 import { billingService } from "@/lib/api/services/BillingService";
 import type { WebhookEndpoint } from "@/lib/api/types/billing.types";
+import { ConfirmModal } from "./api-keys/ConfirmModal";
 
 function formatDate(dateString: string): string {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -14,8 +16,13 @@ function formatDate(dateString: string): string {
   });
 }
 
+function maskWebhookSecret(_secret: string): string {
+  return "whsec_••••••••••••••••";
+}
+
 export function WebhooksManager() {
-  const { activeOrganizationId } = useOrganization();
+  const { activeOrganization, activeOrganizationId, isAdmin, refresh } =
+    useOrganization();
   const [endpoints, setEndpoints] = useState<WebhookEndpoint[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,6 +30,15 @@ export function WebhooksManager() {
   const [description, setDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+
+  // Webhook signing secret state
+  const [showSecret, setShowSecret] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isRotating, setIsRotating] = useState(false);
+  const [rotatedSecret, setRotatedSecret] = useState<string | null>(null);
+  const [rotateError, setRotateError] = useState<string | null>(null);
+
+  const webhookSecret = activeOrganization?.webhook_secret;
 
   useEffect(() => {
     if (!activeOrganizationId) return;
@@ -33,11 +49,15 @@ export function WebhooksManager() {
       setIsLoading(true);
       setError(null);
       try {
-        const data = await billingService.listWebhookEndpoints(activeOrganizationId!);
+        const data = await billingService.listWebhookEndpoints(
+          activeOrganizationId!,
+        );
         if (!cancelled) setEndpoints(data);
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load webhooks");
+          setError(
+            err instanceof Error ? err.message : "Failed to load webhooks",
+          );
         }
       } finally {
         if (!cancelled) setIsLoading(false);
@@ -57,15 +77,20 @@ export function WebhooksManager() {
     setIsSubmitting(true);
     setError(null);
     try {
-      const created = await billingService.createWebhookEndpoint(activeOrganizationId, {
-        url,
-        description,
-      });
+      const created = await billingService.createWebhookEndpoint(
+        activeOrganizationId,
+        {
+          url,
+          description,
+        },
+      );
       setEndpoints((prev) => [created, ...prev]);
       setUrl("");
       setDescription("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create webhook.");
+      setError(
+        err instanceof Error ? err.message : "Could not create webhook.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -79,7 +104,9 @@ export function WebhooksManager() {
       await billingService.deleteWebhookEndpoint(activeOrganizationId, id);
       setEndpoints((prev) => prev.filter((endpoint) => endpoint.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete webhook.");
+      setError(
+        err instanceof Error ? err.message : "Could not delete webhook.",
+      );
     }
   }
 
@@ -89,6 +116,29 @@ export function WebhooksManager() {
 
   async function copySecret(secret: string) {
     await navigator.clipboard.writeText(secret);
+  }
+
+  async function handleRotate() {
+    if (!activeOrganizationId) return;
+    setIsRotating(true);
+    setRotateError(null);
+    setRotatedSecret(null);
+    try {
+      const result =
+        await organizationService.rotateWebhookSecret(activeOrganizationId);
+      setRotatedSecret(result.webhook_secret);
+      setShowSecret(true);
+      setConfirmOpen(false);
+      if (refresh) {
+        await refresh();
+      }
+    } catch (err) {
+      setRotateError(
+        err instanceof Error ? err.message : "Failed to rotate secret",
+      );
+    } finally {
+      setIsRotating(false);
+    }
   }
 
   if (isLoading) {
@@ -114,6 +164,80 @@ export function WebhooksManager() {
         </div>
       )}
 
+      {/* Webhook Signing Secret */}
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-base font-semibold text-slate-900">
+          Webhook Signing Secret
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Used to verify webhook payloads are sent by Sub.
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+            <code className="font-mono text-sm text-slate-900">
+              {rotatedSecret
+                ? rotatedSecret
+                : showSecret
+                  ? webhookSecret || "—"
+                  : maskWebhookSecret(webhookSecret || "")}
+            </code>
+            <button
+              type="button"
+              onClick={() => setShowSecret((s) => !s)}
+              className="text-slate-400 hover:text-slate-600"
+              aria-label={
+                showSecret || rotatedSecret ? "Hide secret" : "Show secret"
+              }
+            >
+              {showSecret || rotatedSecret ? (
+                <EyeOff size={16} />
+              ) : (
+                <Eye size={16} />
+              )}
+            </button>
+            {(showSecret || rotatedSecret) && (
+              <button
+                type="button"
+                onClick={() => copySecret(rotatedSecret || webhookSecret || "")}
+                className="text-slate-400 hover:text-slate-600"
+                aria-label="Copy secret"
+              >
+                <Copy size={16} />
+              </button>
+            )}
+          </div>
+
+          {rotatedSecret && (
+            <button
+              type="button"
+              onClick={() => copySecret(rotatedSecret)}
+              className="flex items-center gap-2 rounded-full bg-[#7e91a2] px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#6f8292] active:scale-[0.98]"
+            >
+              <Copy size={16} />
+              Copy secret
+            </button>
+          )}
+
+          {isAdmin && !rotatedSecret && (
+            <button
+              type="button"
+              onClick={() => setConfirmOpen(true)}
+              disabled={isRotating}
+              className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all hover:bg-slate-50 active:scale-[0.98] disabled:opacity-60"
+            >
+              {isRotating ? "Rotating..." : "Rotate Secret"}
+            </button>
+          )}
+        </div>
+
+        {rotateError && (
+          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {rotateError}
+          </div>
+        )}
+      </div>
+
       <form
         onSubmit={handleCreate}
         className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
@@ -121,7 +245,10 @@ export function WebhooksManager() {
         <h2 className="text-base font-semibold text-slate-900">Add endpoint</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="url" className="block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="url"
+              className="block text-sm font-medium text-slate-700"
+            >
               URL
             </label>
             <input
@@ -135,7 +262,10 @@ export function WebhooksManager() {
             />
           </div>
           <div>
-            <label htmlFor="description" className="block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="description"
+              className="block text-sm font-medium text-slate-700"
+            >
               Description
             </label>
             <input
@@ -184,13 +314,16 @@ export function WebhooksManager() {
           <tbody className="divide-y divide-slate-200 bg-white">
             {endpoints.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-6 py-8 text-center text-sm text-slate-500">
+                <td
+                  colSpan={5}
+                  className="px-6 py-8 text-center text-sm text-slate-500"
+                >
                   No webhook endpoints configured.
                 </td>
               </tr>
             )}
             {endpoints.map((endpoint) => {
-              const showSecret = showSecrets[endpoint.id];
+              const showEndpointSecret = showSecrets[endpoint.id];
               return (
                 <tr key={endpoint.id} className="hover:bg-slate-50">
                   <td className="whitespace-nowrap px-6 py-4 text-sm font-medium text-slate-900">
@@ -202,17 +335,23 @@ export function WebhooksManager() {
                   <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
                     <div className="flex items-center gap-2">
                       <span className="font-mono">
-                        {showSecret ? endpoint.secret : "••••••••"}
+                        {showEndpointSecret ? endpoint.secret : "••••••••"}
                       </span>
                       <button
                         type="button"
                         onClick={() => toggleSecret(endpoint.id)}
                         className="text-slate-400 hover:text-slate-600"
-                        aria-label={showSecret ? "Hide secret" : "Show secret"}
+                        aria-label={
+                          showEndpointSecret ? "Hide secret" : "Show secret"
+                        }
                       >
-                        {showSecret ? <EyeOff size={16} /> : <Eye size={16} />}
+                        {showEndpointSecret ? (
+                          <EyeOff size={16} />
+                        ) : (
+                          <Eye size={16} />
+                        )}
                       </button>
-                      {showSecret && (
+                      {showEndpointSecret && (
                         <button
                           type="button"
                           onClick={() => copySecret(endpoint.secret)}
@@ -243,6 +382,17 @@ export function WebhooksManager() {
           </tbody>
         </table>
       </div>
+
+      <ConfirmModal
+        isOpen={confirmOpen}
+        title="Rotate Webhook Secret?"
+        message="Rotating invalidates the current secret. Webhook verification using the old secret will fail until endpoints are updated. Continue?"
+        confirmLabel="Rotate"
+        cancelLabel="Cancel"
+        variant="warning"
+        onConfirm={handleRotate}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

@@ -1,11 +1,13 @@
-export type OrganizationRoleType = "owner" | "admin" | "developer" | "billing_manager" | "viewer";
+export type OrganizationRoleType =
+  "owner" | "admin" | "developer" | "billing_manager" | "viewer";
 
 export type Organization = {
   id: string;
   name: string;
   slug: string;
   is_active: boolean;
-  allowed_ips: string;
+  allowed_ips: string[];
+  webhook_secret: string;
   settings: Record<string, unknown>;
   retry_settings: Record<string, unknown>;
   member_count: number;
@@ -51,7 +53,7 @@ export type OrganizationAPIKey = {
   id: string;
   organization: string;
   name: string;
-  environment: "live" | "test";
+  environment: "live" | "sandbox";
   key_prefix: string;
   last4: string;
   is_active: boolean;
@@ -60,7 +62,8 @@ export type OrganizationAPIKey = {
   created_at: string;
 };
 
-export type CreateOrganizationInvitationPayload = OrganizationInvitationCreatePayload;
+export type CreateOrganizationInvitationPayload =
+  OrganizationInvitationCreatePayload;
 
 export type UpdateOrganizationPayload = Partial<{
   name: string;

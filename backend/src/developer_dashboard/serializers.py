@@ -356,3 +356,8 @@ class CouponSerializer(ObjectSerializer):
             "created_at",
             "updated_at",
         )
+
+
+class OrganizationSecuritySerializer(serializers.Serializer):
+    allowed_ips = serializers.ListField(child=serializers.CharField(), required=False)
+    webhook_secret = serializers.CharField(read_only=True)

@@ -89,6 +89,8 @@ export const BackendRoutes = {
   // and uses API-key auth — never use it from the dashboard frontend.
   dashboard: {
     summary: `${API_VERSION}/dashboard/summary/`,
+    organizationSecurity: `${API_VERSION}/dashboard/organization/security/`,
+    organizationSecurityAllowedIps: `${API_VERSION}/dashboard/organization/security/allowed-ips/`,
     customers: `${API_VERSION}/dashboard/customers/`,
     customer: (id: string) => `${API_VERSION}/dashboard/customers/${id}/`,
     plans: `${API_VERSION}/dashboard/plans/`,
