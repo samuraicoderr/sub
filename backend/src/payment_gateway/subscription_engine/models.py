@@ -159,12 +159,18 @@ class Subscription(OrganizationScopedModel, TimestampedModel):
         Status.TRIALING: {Status.ACTIVE, Status.CANCELED, Status.PAST_DUE},
         Status.INCOMPLETE: {Status.ACTIVE, Status.INCOMPLETE_EXPIRED, Status.CANCELED},
         Status.ACTIVE: {Status.PAST_DUE, Status.CANCELED},
-        Status.PAST_DUE: {Status.ACTIVE, Status.UNPAID, Status.CANCELED, Status.INCOMPLETE},
+        Status.PAST_DUE: {
+            Status.ACTIVE,
+            Status.UNPAID,
+            Status.CANCELED,
+            Status.INCOMPLETE,
+        },
         Status.UNPAID: {Status.ACTIVE, Status.CANCELED, Status.INCOMPLETE},
         Status.CANCELED: {Status.ACTIVE, Status.INCOMPLETE},
         Status.INCOMPLETE_EXPIRED: {Status.INCOMPLETE, Status.CANCELED},
     }
 
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
     customer = models.ForeignKey(
         Customer, on_delete=models.CASCADE, related_name="subscriptions"
     )
