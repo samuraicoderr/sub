@@ -5,6 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Bell,
+  Building,
   CreditCard,
   KeyRound,
   LayoutDashboard,
@@ -50,6 +51,12 @@ export const dashboardNavItems = [
     label: "API Keys",
     href: "/dashboard/api-keys",
     icon: KeyRound,
+    permission: "settings" as const,
+  },
+  {
+    label: "Organization",
+    href: "/dashboard/organization",
+    icon: Building,
     permission: "settings" as const,
   },
   {

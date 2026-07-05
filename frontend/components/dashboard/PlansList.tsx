@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
-import { billingService } from "@/lib/api/services/BillingService";
+import { usePlans } from "@/lib/api/query";
 import FrontendRoutes from "@/lib/api/FrontendRoutes";
-import type { Plan } from "@/lib/api/types/billing.types";
 
 function formatCurrency(amount: number, currency = "NGN"): string {
   return new Intl.NumberFormat("en-NG", {
@@ -21,35 +19,7 @@ function formatInterval(interval: string, count: number): string {
 
 export function PlansList() {
   const { activeOrganizationId } = useOrganization();
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!activeOrganizationId) return;
-
-    let cancelled = false;
-
-    async function loadPlans() {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const data = await billingService.listPlans(activeOrganizationId!);
-        if (!cancelled) setPlans(data);
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Failed to load plans");
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    }
-
-    void loadPlans();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeOrganizationId]);
+  const { data: plans = [], isLoading, error } = usePlans(activeOrganizationId);
 
   if (isLoading) {
     return (
@@ -62,7 +32,7 @@ export function PlansList() {
   if (error) {
     return (
       <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-        {error}
+        {error instanceof Error ? error.message : "Failed to load plans"}
       </div>
     );
   }
@@ -136,7 +106,9 @@ export function PlansList() {
                   {formatInterval(plan.interval, plan.interval_count)}
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
-                  {plan.trial_period_days > 0 ? `${plan.trial_period_days} days` : "None"}
+                  {plan.trial_period_days > 0
+                    ? `${plan.trial_period_days} days`
+                    : "None"}
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm">
                   <span
