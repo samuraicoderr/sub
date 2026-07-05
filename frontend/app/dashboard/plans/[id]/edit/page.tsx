@@ -1,10 +1,10 @@
-import { PlanEdit } from "@/components/dashboard/PlanEdit";
+import { PlanEdit } from"@/components/dashboard/PlanEdit";
 
 interface EditPlanPageProps {
-  params: Promise<{ id: string }>;
+ params: Promise<{ id: string }>;
 }
 
 export default async function EditPlanPage({ params }: EditPlanPageProps) {
-  const { id } = await params;
-  return <PlanEdit planId={id} />;
+ const { id } = await params;
+ return <PlanEdit planId={id} />;
 }

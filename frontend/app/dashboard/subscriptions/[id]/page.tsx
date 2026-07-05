@@ -1,12 +1,12 @@
-import { SubscriptionDetail } from "@/components/dashboard/SubscriptionDetail";
+import { SubscriptionDetail } from"@/components/dashboard/SubscriptionDetail";
 
 interface SubscriptionDetailPageProps {
-  params: Promise<{ id: string }>;
+ params: Promise<{ id: string }>;
 }
 
 export default async function SubscriptionDetailPage({
-  params,
+ params,
 }: SubscriptionDetailPageProps) {
-  const { id } = await params;
-  return <SubscriptionDetail subscriptionId={id} />;
+ const { id } = await params;
+ return <SubscriptionDetail subscriptionId={id} />;
 }

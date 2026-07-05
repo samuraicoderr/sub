@@ -95,14 +95,14 @@ export function PlanForm({ plan }: PlanFormProps) {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-full border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
         </div>
       )}
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="space-y-4 rounded-md border border-slate-200 bg-white p-6"
       >
         <div>
           <label htmlFor="name" className="block text-sm font-medium text-slate-700">
@@ -218,14 +218,14 @@ export function PlanForm({ plan }: PlanFormProps) {
         <div className="flex items-center justify-end gap-3 pt-2">
           <Link
             href={FrontendRoutes.dashboardRoutes.plans}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </Link>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            className="rounded-full bg-[#c5f045] px-4 py-2 text-sm font-medium text-slate-900 font-bold hover:bg-[#b0d938] disabled:opacity-60 transition-colors"
           >
             {isSubmitting ? "Saving..." : isEditing ? "Update plan" : "Create plan"}
           </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { DetailSkeleton } from "./DetailSkeleton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, CreditCard, User } from "lucide-react";
@@ -91,17 +92,11 @@ export function SubscriptionDetail({ subscriptionId }: { subscriptionId: string 
     };
   }, [activeOrganizationId, subscriptionId]);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-        Loading subscription...
-      </div>
-    );
-  }
+  if (isLoading) return <DetailSkeleton />;
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
         {error}
       </div>
     );
@@ -109,7 +104,7 @@ export function SubscriptionDetail({ subscriptionId }: { subscriptionId: string 
 
   if (!subscription) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+      <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
         Subscription not found.
       </div>
     );
@@ -138,7 +133,7 @@ export function SubscriptionDetail({ subscriptionId }: { subscriptionId: string 
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-md border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm text-slate-500">
             <User size={16} />
             Customer
@@ -155,7 +150,7 @@ export function SubscriptionDetail({ subscriptionId }: { subscriptionId: string 
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-md border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm text-slate-500">
             <CreditCard size={16} />
             Plan
@@ -172,7 +167,7 @@ export function SubscriptionDetail({ subscriptionId }: { subscriptionId: string 
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-md border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2 text-sm text-slate-500">
             <Calendar size={16} />
             Current period
@@ -184,7 +179,7 @@ export function SubscriptionDetail({ subscriptionId }: { subscriptionId: string 
         </div>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-md border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">Invoices</h2>
         </div>

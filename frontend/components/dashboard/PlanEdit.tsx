@@ -1,5 +1,6 @@
 "use client";
 
+import { DetailSkeleton } from "./DetailSkeleton";
 import { useEffect, useState } from "react";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { billingService } from "@/lib/api/services/BillingService";
@@ -38,17 +39,11 @@ export function PlanEdit({ planId }: { planId: string }) {
     };
   }, [activeOrganizationId, planId]);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-        Loading plan...
-      </div>
-    );
-  }
+  if (isLoading) return <DetailSkeleton />;
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
         {error}
       </div>
     );
