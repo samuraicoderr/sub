@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { authUtils } from "@/lib/api/auth/TokenManager";
 import { useAuth, getOnboardingRoute } from "@/lib/api/auth/authContext";
-import { Routes } from "@/lib/api/FrontendRoutes";
+import { Routes, FrontendRoutes } from "@/lib/api/FrontendRoutes";
 import { getSafeNextPath } from "@/lib/api/auth/redirect";
 import {
   OAuthLoginResponse,
@@ -55,17 +55,26 @@ export function useLoginSuccess(response: OAuthLoginResponse | null) {
         await fetchCurrentUser();
         // If a `next` query param exists and is safe, prefer that
         try {
-          const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-          const next = params?.get('next') || undefined;
-          const to = getSafeNextPath(next, Routes.home);
+          const params =
+            typeof window !== "undefined"
+              ? new URLSearchParams(window.location.search)
+              : null;
+          const next = params?.get("next") || undefined;
+          const to = getSafeNextPath(next, FrontendRoutes.dashboardRoutes.main);
           router.replace(to);
         } catch (e) {
-          router.replace(Routes.home);
+          router.replace(FrontendRoutes.dashboardRoutes.main);
         }
         return;
       }
 
       console.warn("Unrecognized login response format.", response);
     })();
-  }, [fetchCurrentUser, response, router, setOnboardingToken, updatePartialUser]);
+  }, [
+    fetchCurrentUser,
+    response,
+    router,
+    setOnboardingToken,
+    updatePartialUser,
+  ]);
 }
