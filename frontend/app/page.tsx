@@ -71,17 +71,16 @@ export default function Home() {
     <main ref={container} className="min-h-screen bg-background text-foreground overflow-hidden selection:bg-primary-soft selection:text-primary font-sans">
       
       {/* 1. Announcement Banner */}
-      <div className="fixed top-0 left-0 w-full z-50 bg-white border-b border-border py-2 px-4 flex items-center justify-between min-h-[3.5rem] gap-2">
-        <div className="hidden md:flex flex-1"></div>
-        <div className="flex flex-row items-center gap-2 sm:gap-3 flex-1 md:flex-none justify-start md:justify-center">
+      <div className="fixed top-0 left-0 w-full z-50 bg-white border-b border-border py-2 px-4 flex items-center justify-between md:justify-center min-h-[3.5rem] gap-2 md:gap-6">
+        <div className="flex flex-row items-center gap-2 sm:gap-3 justify-start">
           <span className="text-[10px] font-bold text-green-700 bg-green-50 border border-green-300 px-2 py-0.5 rounded-sm tracking-wider uppercase flex-shrink-0">Update</span>
           <span className="text-slate-700 font-medium text-xs sm:text-sm leading-tight">
             <span className="hidden sm:inline">Don't miss out! Automate split bills and family allowances with PayPlan.</span>
             <span className="sm:hidden">Automate split bills with PayPlan.</span>
           </span>
         </div>
-        <div className="flex-shrink-0 flex justify-end md:flex-1">
-          <Link href="#payplan" className="bg-slate-900 hover:bg-slate-800 text-white px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-colors whitespace-nowrap">
+        <div className="flex-shrink-0 flex justify-end">
+          <Link href="#payplan" className="bg-[#c5f045] hover:bg-[#b0d938] text-slate-900 px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-bold border border-[#b0d938] transition-colors whitespace-nowrap">
             Try Now
           </Link>
         </div>
@@ -103,7 +102,7 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-4">
-            <Link href="/dashboard" className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-full text-sm font-bold transition-all">
+            <Link href="/dashboard" className="bg-[#c5f045] hover:bg-[#b0d938] text-slate-900 px-5 py-2.5 rounded-full text-sm font-bold border border-[#b0d938] transition-all">
               Launch Dashboard
             </Link>
           </div>
@@ -354,10 +353,10 @@ export default function Home() {
             {/* Center Hub */}
             <div className="z-20 relative flex items-center justify-center w-64 h-64 mx-auto my-8 md:my-0">
               {/* Hexagon Background Glow */}
-              <div className="absolute inset-0 bg-purple-600/20 blur-3xl rounded-full"></div>
+              <div className="absolute inset-0 bg-[#c5f045]/10 blur-3xl rounded-full"></div>
               {/* Central Hexagon/Cube representation */}
               <div className="relative w-48 h-56 flex items-center justify-center">
-                 <div className="absolute inset-0 border border-purple-500/50 bg-[#120a1c] transform rotate-45 rounded-lg backdrop-blur-sm"></div>
+                 <div className="absolute inset-0 border border-[#c5f045]/40 bg-[#0d1203] transform rotate-45 rounded-lg backdrop-blur-sm"></div>
                  <div className="relative z-10 grid grid-cols-3 gap-1 p-2 transform -rotate-12 hover:rotate-0 transition-transform duration-700">
                     {/* Tiny decorative cubes */}
                     {[...Array(9)].map((_, i) => (
@@ -370,22 +369,22 @@ export default function Home() {
             {/* Connecting Lines (Right) - SVG */}
             <div className="hidden md:block absolute left-1/2 right-[16rem] top-0 bottom-0 pointer-events-none">
                <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
-                 <path d="M0,50 C50,50 50,28 100,28" fill="none" stroke="#581c87" strokeWidth="2" />
-                 <path d="M0,50 C50,50 50,50 100,50" fill="none" stroke="#581c87" strokeWidth="2" />
-                 <path d="M0,50 C50,50 50,72 100,72" fill="none" stroke="#581c87" strokeWidth="2" />
+                 <path d="M0,50 C50,50 50,28 100,28" fill="none" stroke="#5c7a10" strokeWidth="2" />
+                 <path d="M0,50 C50,50 50,50 100,50" fill="none" stroke="#5c7a10" strokeWidth="2" />
+                 <path d="M0,50 C50,50 50,72 100,72" fill="none" stroke="#5c7a10" strokeWidth="2" />
                </svg>
             </div>
 
-            {/* Right Solutions (Purple) */}
+            {/* Right Solutions (Brand Color) */}
             <div className="flex flex-col gap-6 w-full md:w-72 z-20">
-              <div className="flex items-center gap-3 bg-[#1a0f2e] border border-purple-900/50 p-4 rounded-lg text-purple-200 text-sm font-medium">
-                <div className="w-5 h-5 rounded-sm bg-purple-500 flex items-center justify-center text-[10px] text-white flex-shrink-0">✓</div> 99.9% Uptime
+              <div className="flex items-center gap-3 bg-[#111604] border border-[#c5f045]/30 p-4 rounded-lg text-[#e2f79f] text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-[#c5f045] flex items-center justify-center text-[10px] text-[#09090b] font-bold flex-shrink-0">✓</div> 99.9% Uptime
               </div>
-              <div className="flex items-center gap-3 bg-[#1a0f2e] border border-purple-900/50 p-4 rounded-lg text-purple-200 text-sm font-medium">
-                <div className="w-5 h-5 rounded-sm bg-purple-500 flex items-center justify-center text-[10px] text-white flex-shrink-0">✓</div> Scalable system
+              <div className="flex items-center gap-3 bg-[#111604] border border-[#c5f045]/30 p-4 rounded-lg text-[#e2f79f] text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-[#c5f045] flex items-center justify-center text-[10px] text-[#09090b] font-bold flex-shrink-0">✓</div> Scalable system
               </div>
-              <div className="flex items-center gap-3 bg-[#1a0f2e] border border-purple-900/50 p-4 rounded-lg text-purple-200 text-sm font-medium">
-                <div className="w-5 h-5 rounded-sm bg-purple-500 flex items-center justify-center text-[10px] text-white flex-shrink-0">✓</div> Continuous analytics
+              <div className="flex items-center gap-3 bg-[#111604] border border-[#c5f045]/30 p-4 rounded-lg text-[#e2f79f] text-sm font-medium">
+                <div className="w-5 h-5 rounded-sm bg-[#c5f045] flex items-center justify-center text-[10px] text-[#09090b] font-bold flex-shrink-0">✓</div> Continuous analytics
               </div>
             </div>
 
@@ -431,7 +430,7 @@ export default function Home() {
         <div className="max-w-4xl mx-auto mb-32 gsap-reveal">
           <h2 className="text-3xl md:text-5xl font-bold mb-8 leading-tight text-slate-900">Why waste time building a subscription infrastructure for your product when you can just plug into Sub?</h2>
           <p className="text-base text-slate-500 mb-12 font-medium">Start today. Ship sooner. Scale confidently.</p>
-          <Link href="/dashboard" className="bg-slate-900 hover:bg-slate-800 text-white px-10 py-4 rounded-full font-bold border border-slate-900 transition-all text-sm inline-block">Launch Dashboard</Link>
+          <Link href="/dashboard" className="bg-[#c5f045] hover:bg-[#b0d938] text-slate-900 px-10 py-4 rounded-full font-bold border border-[#b0d938] transition-all text-sm inline-block">Launch Dashboard</Link>
         </div>
 
         <div className="max-w-6xl mx-auto border-t border-slate-200 pt-12 flex flex-col md:flex-row justify-between items-center gap-8">
