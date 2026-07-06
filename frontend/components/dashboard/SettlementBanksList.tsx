@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import {
@@ -8,6 +8,7 @@ import {
   useCreateSettlementBank,
   useUpdateSettlementBank,
   useDeleteSettlementBank,
+  useBankCodes,
 } from "@/lib/api/query";
 import type { SettlementBank } from "@/lib/api/types/billing.types";
 import { SettlementBankForm } from "./SettlementBankForm";
@@ -38,6 +39,15 @@ export function SettlementBanksList() {
     isLoading,
     error: loadError,
   } = useSettlementBanks(activeOrganizationId);
+  const { data: bankCodes = [] } = useBankCodes(activeOrganizationId);
+
+  const bankNameByCode = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const bank of bankCodes) {
+      map.set(bank.code, bank.name);
+    }
+    return map;
+  }, [bankCodes]);
 
   const createBank = useCreateSettlementBank();
   const updateBank = useUpdateSettlementBank();
@@ -213,7 +223,7 @@ export function SettlementBanksList() {
                   {bank.name}
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
-                  {bank.bank_code}
+                  {bankNameByCode.get(bank.bank_code) ?? bank.bank_code}
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm text-slate-600">
                   <span className="font-medium">{bank.account_number}</span>
@@ -266,7 +276,7 @@ export function SettlementBanksList() {
 
       {isModalOpen && activeOrganizationId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
             <h2 className="text-lg font-semibold text-slate-900">
               {editingBank ? "Edit settlement bank" : "Add settlement bank"}
             </h2>
@@ -284,6 +294,7 @@ export function SettlementBanksList() {
 
             <div className="mt-4">
               <SettlementBankForm
+                key={editingBank?.id ?? "create"}
                 organizationId={activeOrganizationId}
                 bank={editingBank}
                 onSubmit={handleSubmit}

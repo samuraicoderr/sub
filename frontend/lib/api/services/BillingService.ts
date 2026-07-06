@@ -310,10 +310,10 @@ class BillingService {
 
   // Transfers
   async listBankCodes(organizationId: string): Promise<BankCode[]> {
-    const response = await api.get<{ data?: { results?: BankCode[] } }>(
+    const response = await api.get<{ data?: BankCode[] }>(
       `${BackendRoutes.transfers.banks}?organization=${organizationId}`,
     );
-    return response.data.data?.results ?? [];
+    return response.data.data ?? [];
   }
 
   async lookupBankAccount(payload: {
