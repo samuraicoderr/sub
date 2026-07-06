@@ -34,8 +34,8 @@ export function PlanForm({ plan }: PlanFormProps) {
   const [amount, setAmount] = useState(plan ? fromKobo(plan.amount) : "");
   const [currency, setCurrency] = useState(plan?.currency ?? "NGN");
   const [interval, setInterval] = useState<PlanInterval>(plan?.interval ?? "monthly");
-  const [intervalCount, setIntervalCount] = useState(plan?.interval_count ?? 1);
-  const [trialDays, setTrialDays] = useState(plan?.trial_period_days ?? 0);
+  const [intervalCount, setIntervalCount] = useState<number | string>(plan?.interval_count ?? 1);
+  const [trialDays, setTrialDays] = useState<number | string>(plan?.trial_period_days ?? 0);
   const [isActive, setIsActive] = useState(plan?.is_active ?? true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,8 +52,8 @@ export function PlanForm({ plan }: PlanFormProps) {
       amount: toKobo(amount),
       currency,
       interval,
-      interval_count: intervalCount,
-      trial_period_days: trialDays,
+      interval_count: typeof intervalCount === "string" ? 1 : intervalCount,
+      trial_period_days: typeof trialDays === "string" ? 0 : trialDays,
       is_active: isActive,
     };
 
@@ -182,7 +182,7 @@ export function PlanForm({ plan }: PlanFormProps) {
               min="1"
               required
               value={intervalCount}
-              onChange={(e) => setIntervalCount(parseInt(e.target.value, 10) || 1)}
+              onChange={(e) => setIntervalCount(e.target.value === "" ? "" : parseInt(e.target.value, 10))}
               className="form-control mt-1"
             />
           </div>
@@ -197,7 +197,7 @@ export function PlanForm({ plan }: PlanFormProps) {
             type="number"
             min="0"
             value={trialDays}
-            onChange={(e) => setTrialDays(parseInt(e.target.value, 10) || 0)}
+            onChange={(e) => setTrialDays(e.target.value === "" ? "" : parseInt(e.target.value, 10))}
             className="form-control mt-1"
           />
         </div>
