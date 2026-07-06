@@ -74,4 +74,5 @@ export type UpdateOrganizationPayload = Partial<{
   slug: string;
   is_active: boolean;
   settings: Record<string, unknown>;
+  settlement_settings: Organization["settlement_settings"];
 }>;

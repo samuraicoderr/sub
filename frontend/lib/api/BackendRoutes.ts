@@ -123,6 +123,17 @@ export const BackendRoutes = {
     auditLogs: `${API_VERSION}/dashboard/audit-logs/`,
     coupons: `${API_VERSION}/dashboard/coupons/`,
     coupon: (id: string) => `${API_VERSION}/dashboard/coupons/${id}/`,
+    settlementBanks: `${API_VERSION}/dashboard/settlement-banks/`,
+    settlementBank: (id: string) =>
+      `${API_VERSION}/dashboard/settlement-banks/${id}/`,
+  },
+
+  // ── Transfers (bank codes / account lookup) ──────────────────
+  // Proxied through the dashboard surface so session-authenticated users
+  // can resolve banks without needing an API key.
+  transfers: {
+    banks: `${API_VERSION}/dashboard/transfers/banks/`,
+    bankLookup: `${API_VERSION}/dashboard/transfers/bank/lookup/`,
   },
 
   // ── Notifications (NotificationViewSet) ────────────────────

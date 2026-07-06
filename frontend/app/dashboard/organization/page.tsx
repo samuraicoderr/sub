@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   Building2,
   Calendar,
+  Landmark,
   Plus,
   Save,
   Shield,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { organizationService } from "@/lib/api/services/OrganizationService";
+import type { Organization } from "@/lib/api/types/organizations.types";
 
 function isValidIpOrCidr(value: string): boolean {
   const trimmed = value.trim();
@@ -39,10 +41,22 @@ export default function OrganizationPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [settlementSettings, setSettlementSettings] = useState<
+    Organization["settlement_settings"]
+  >({
+    allow_settlement_bank_api_creation: false,
+    allow_non_admin_settlement_bank_creation: false,
+  });
 
   useEffect(() => {
     const raw = activeOrganization?.allowed_ips;
     setLocalIps(Array.isArray(raw) ? raw : []);
+    setSettlementSettings(
+      activeOrganization?.settlement_settings ?? {
+        allow_settlement_bank_api_creation: false,
+        allow_non_admin_settlement_bank_creation: false,
+      },
+    );
   }, [activeOrganization]);
 
   function handleAdd() {
@@ -75,6 +89,9 @@ export default function OrganizationPage() {
         activeOrganizationId,
         localIps,
       );
+      await organizationService.update(activeOrganizationId, {
+        settlement_settings: settlementSettings,
+      });
       setSaveSuccess(true);
       if (refresh) {
         await refresh();
@@ -82,7 +99,9 @@ export default function OrganizationPage() {
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (err) {
       setSaveError(
-        err instanceof Error ? err.message : "Failed to save IP whitelist",
+        err instanceof Error
+          ? err.message
+          : "Failed to save organization settings",
       );
     } finally {
       setIsSaving(false);
@@ -256,9 +275,87 @@ export default function OrganizationPage() {
 
         {saveSuccess && (
           <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
-            IP whitelist saved
+            Settings saved
           </div>
         )}
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex items-center gap-2">
+          <Landmark size={18} className="text-slate-500" />
+          <h2 className="text-base font-semibold text-slate-900">
+            Settlement bank settings
+          </h2>
+        </div>
+        <p className="mt-1 text-sm text-slate-500">
+          Control who can add and manage payout bank accounts.
+        </p>
+
+        {!isAdmin && (
+          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            Only admins can change settlement bank settings.
+          </div>
+        )}
+
+        <div className="mt-5 space-y-4">
+          <div className="flex items-start gap-3">
+            <input
+              id="allow-api-creation"
+              type="checkbox"
+              checked={settlementSettings.allow_settlement_bank_api_creation}
+              disabled={!isAdmin}
+              onChange={(e) =>
+                setSettlementSettings((prev) => ({
+                  ...prev,
+                  allow_settlement_bank_api_creation: e.target.checked,
+                }))
+              }
+              className="mt-0.5 h-4 w-4 rounded border-slate-300"
+            />
+            <div>
+              <label
+                htmlFor="allow-api-creation"
+                className="text-sm font-medium text-slate-700"
+              >
+                Allow creating settlement banks via API
+              </label>
+              <p className="text-xs text-slate-500">
+                Lets downstream developers create settlement banks using API
+                keys. Required before generating live API keys.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <input
+              id="allow-non-admin-creation"
+              type="checkbox"
+              checked={
+                settlementSettings.allow_non_admin_settlement_bank_creation
+              }
+              disabled={!isAdmin}
+              onChange={(e) =>
+                setSettlementSettings((prev) => ({
+                  ...prev,
+                  allow_non_admin_settlement_bank_creation: e.target.checked,
+                }))
+              }
+              className="mt-0.5 h-4 w-4 rounded border-slate-300"
+            />
+            <div>
+              <label
+                htmlFor="allow-non-admin-creation"
+                className="text-sm font-medium text-slate-700"
+              >
+                Allow non-admins to manage settlement banks
+              </label>
+              <p className="text-xs text-slate-500">
+                Members with billing or developer roles can add and edit
+                settlement banks.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="rounded-xl border border-red-200 bg-red-50 p-6">

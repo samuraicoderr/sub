@@ -3,9 +3,11 @@ from __future__ import annotations
 from django.db.models import Sum
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from src.developer_dashboard.permissions import CanManageSettlementBank
 from src.developer_dashboard.serializers import (
     AuditLogSerializer,
     CouponSerializer,
@@ -24,8 +26,8 @@ from src.developer_dashboard.serializers import (
 from src.lib.django.viewsets import ServiceBackedModelViewSet
 from src.organizations.models import Organization
 from src.organizations.permissions import IsOrganizationAdmin, IsOrganizationMember
-from src.developer_dashboard.permissions import CanManageSettlementBank
 from src.organizations.services import OrganizationService
+from src.payment_gateway.subscription_engine.integrations._base import build_client
 from src.payment_gateway.subscription_engine.models import (
     Coupon,
     Customer,
@@ -99,7 +101,11 @@ class SettlementBankDashboardViewSet(DashboardModelViewSet):
 
     def get_permissions(self):
         if self.action in ("create", "destroy", "update", "partial_update"):
-            return [IsAuthenticated(), IsOrganizationMember(), CanManageSettlementBank()]
+            return [
+                IsAuthenticated(),
+                IsOrganizationMember(),
+                CanManageSettlementBank(),
+            ]
         return [IsAuthenticated(), IsOrganizationMember()]
 
 
@@ -369,3 +375,47 @@ class OrganizationSecurityDashboardViewSet(viewsets.GenericViewSet):
             org, allowlist=request.data.get("allowed_ips", [])
         )
         return Response({"allowed_ips": updated.allowed_ips})
+
+
+class TransferUtilityDashboardViewSet(viewsets.ViewSet):
+    """Proxy Nomba transfer utilities for authenticated dashboard users.
+
+    The dashboard frontend needs bank codes and account lookup to build
+    settlement-bank forms, but these endpoints live on Nomba's platform. We
+    proxy them through the dashboard surface so the frontend never needs an
+    API key for read-only utility calls.
+    """
+
+    permission_classes = [IsAuthenticated, IsOrganizationMember]
+
+    @action(detail=False, methods=["get"], url_path="banks")
+    def banks(self, request):
+        """Return the list of supported bank codes from Nomba."""
+        try:
+            client = build_client()
+            result = client.fetch_bank_codes()
+        except Exception as exc:
+            raise ValidationError(
+                {"detail": f"Could not fetch bank codes: {exc}"}
+            ) from exc
+        return Response(result)
+
+    @action(detail=False, methods=["post"], url_path="bank/lookup")
+    def bank_lookup(self, request):
+        """Resolve an account number + bank code to an account name."""
+        account_number = request.data.get("accountNumber")
+        bank_code = request.data.get("bankCode")
+        if not account_number or not bank_code:
+            raise ValidationError(
+                {"detail": "accountNumber and bankCode are required."}
+            )
+        try:
+            client = build_client()
+            result = client.perform_bank_account_lookup(
+                {"accountNumber": account_number, "bankCode": bank_code}
+            )
+        except Exception as exc:
+            raise ValidationError(
+                {"detail": f"Could not resolve account: {exc}"}
+            ) from exc
+        return Response(result)

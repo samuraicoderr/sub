@@ -16,6 +16,16 @@ export type PlanInterval = "weekly" | "monthly" | "annual" | "custom";
 export type PaymentMethodType = "card" | "bank_debit" | "mandate";
 export type CouponDiscountType = "percentage" | "fixed";
 
+export type BankCode = {
+  code: string;
+  name: string;
+};
+
+export type BankAccountLookupResult = {
+  accountNumber: string;
+  accountName: string;
+};
+
 export type Customer = {
   id: string;
   object: "customer";

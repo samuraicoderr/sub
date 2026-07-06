@@ -13,6 +13,7 @@ from src.developer_dashboard.views import (
     PlanDashboardViewSet,
     SettlementBankDashboardViewSet,
     SubscriptionDashboardViewSet,
+    TransferUtilityDashboardViewSet,
     WebhookEndpointDashboardViewSet,
     WebhookEventDashboardViewSet,
 )
@@ -75,4 +76,9 @@ developer_dashboard_router.register(
     r"dashboard/organization/security",
     OrganizationSecurityDashboardViewSet,
     basename="dashboard-organization-security",
+)
+developer_dashboard_router.register(
+    r"dashboard/transfers",
+    TransferUtilityDashboardViewSet,
+    basename="dashboard-transfers",
 )
