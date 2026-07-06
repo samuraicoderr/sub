@@ -1,4 +1,3 @@
-from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from src.developer_api.views import (
@@ -14,7 +13,7 @@ from src.developer_api.views import (
     SubscriptionViewSet,
     WebhookEndpointViewSet,
     WebhookEventViewSet,
-    WhoAmIView,
+    WhoAmIViewSet,
 )
 
 app_name = "developer_api"
@@ -54,7 +53,6 @@ developer_api_router.register(r"coupons", CouponViewSet, basename="developer-cou
 developer_api_router.register(
     r"audit-logs", AuditLogViewSet, basename="developer-audit-logs"
 )
+developer_api_router.register(r"whoami", WhoAmIViewSet, basename="developer-whoami")
 
-urlpatterns = [
-    path("whoami/", WhoAmIView.as_view(), name="developer-whoami"),
-]
+urlpatterns = []

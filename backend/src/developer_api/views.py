@@ -5,7 +5,6 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from src.developer_api.permissions import CanCreateSettlementBank, IsAPIKeyAuthenticated
 from src.developer_api.serializers import (
@@ -24,6 +23,7 @@ from src.developer_api.serializers import (
     WebhookEventSerializer,
     WhoAmISerializer,
 )
+from src.lib.django.views_mixin import ViewSetHelperMixin
 from src.lib.django.viewsets import ServiceBackedModelViewSet
 from src.payment_gateway.subscription_engine.models import (
     Coupon,
@@ -68,7 +68,7 @@ from src.payment_gateway.subscription_engine.services import (
 class OrgScopedModelViewSet(ServiceBackedModelViewSet):
     """Public API surface: API-key auth, organization resolved from the key. Base class for all developer API endpoints."""
 
-    permission_classes = [IsAPIKeyAuthenticated]
+    permissions = {"default": [IsAPIKeyAuthenticated]}
 
     def get_queryset(self):
         raise NotImplementedError
@@ -77,7 +77,7 @@ class OrgScopedModelViewSet(ServiceBackedModelViewSet):
 class CustomerViewSet(OrgScopedModelViewSet):
     """Manage customers - billable end-users. Supports CRUD operations and payment method management."""
 
-    serializer_class = CustomerSerializer
+    serializers = {"default": CustomerSerializer}
     service_class = CustomerService
 
     def get_queryset(self):
@@ -142,7 +142,7 @@ class CustomerViewSet(OrgScopedModelViewSet):
 class PlanViewSet(OrgScopedModelViewSet):
     """Manage pricing plans. Define what you sell and its pricing structure."""
 
-    serializer_class = PlanSerializer
+    serializers = {"default": PlanSerializer}
     service_class = PlanService
 
     def get_queryset(self):
@@ -152,24 +152,26 @@ class PlanViewSet(OrgScopedModelViewSet):
 class SettlementBankViewSet(OrgScopedModelViewSet):
     """Manage settlement bank accounts. List is always allowed; create/destroy gated by org settlement settings."""
 
-    serializer_class = SettlementBankSerializer
+    serializers = {"default": SettlementBankSerializer}
     service_class = SettlementBankService
+    permissions = {
+        "default": [IsAPIKeyAuthenticated],
+        "create": [IsAPIKeyAuthenticated, CanCreateSettlementBank],
+        "update": [IsAPIKeyAuthenticated, CanCreateSettlementBank],
+        "partial_update": [IsAPIKeyAuthenticated, CanCreateSettlementBank],
+        "destroy": [IsAPIKeyAuthenticated, CanCreateSettlementBank],
+    }
 
     def get_queryset(self):
         return SettlementBank.objects.filter(
             organization=self.request.organization, deleted_at__isnull=True
         )
 
-    def get_permissions(self):
-        if self.action in ("create", "destroy", "update", "partial_update"):
-            return [IsAPIKeyAuthenticated(), CanCreateSettlementBank()]
-        return [IsAPIKeyAuthenticated()]
-
 
 class SubscriptionViewSet(OrgScopedModelViewSet):
     """Manage subscriptions - the contract between customer and plan. Supports cancel, reactivate, and plan change operations."""
 
-    serializer_class = SubscriptionSerializer
+    serializers = {"default": SubscriptionSerializer}
     service_class = SubscriptionService
 
     def get_queryset(self):
@@ -221,14 +223,15 @@ class SubscriptionViewSet(OrgScopedModelViewSet):
 
 
 class InvoiceViewSet(
+    ViewSetHelperMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
     """Manage invoices - financial records of what is owed per billing cycle. Read-only with void and pay actions."""
 
-    serializer_class = InvoiceSerializer
-    permission_classes = [IsAPIKeyAuthenticated]
+    serializers = {"default": InvoiceSerializer}
+    permissions = {"default": [IsAPIKeyAuthenticated]}
 
     def get_queryset(self):
         return invoices_for_organization(self.request.organization)
@@ -288,37 +291,38 @@ class InvoiceViewSet(
         )
 
 
-class PaymentViewSet(viewsets.ReadOnlyModelViewSet):
+class PaymentViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View payment attempts and their outcomes. Read-only for audit and reconciliation."""
 
-    serializer_class = PaymentSerializer
-    permission_classes = [IsAPIKeyAuthenticated]
+    serializers = {"default": PaymentSerializer}
+    permissions = {"default": [IsAPIKeyAuthenticated]}
 
     def get_queryset(self):
         return payments_for_organization(self.request.organization)
 
 
-class DunningAttemptViewSet(viewsets.ReadOnlyModelViewSet):
+class DunningAttemptViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View dunning retry attempts and their status. Read-only for monitoring payment recovery."""
 
-    serializer_class = DunningAttemptSerializer
-    permission_classes = [IsAPIKeyAuthenticated]
+    serializers = {"default": DunningAttemptSerializer}
+    permissions = {"default": [IsAPIKeyAuthenticated]}
 
     def get_queryset(self):
         return DunningAttempt.objects.filter(organization=self.request.organization)
 
 
-class EntitlementViewSet(viewsets.ReadOnlyModelViewSet):
+class EntitlementViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View feature entitlements granted to customers based on their subscriptions. Read-only for access control verification."""
 
-    serializer_class = EntitlementSerializer
-    permission_classes = [IsAPIKeyAuthenticated]
+    serializers = {"default": EntitlementSerializer}
+    permissions = {"default": [IsAPIKeyAuthenticated]}
 
     def get_queryset(self):
         return Entitlement.objects.filter(organization=self.request.organization)
 
 
 class WebhookEndpointViewSet(
+    ViewSetHelperMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.CreateModelMixin,
@@ -327,8 +331,8 @@ class WebhookEndpointViewSet(
 ):
     """Manage webhook endpoints for receiving event notifications. Supports create, list, retrieve, and delete."""
 
-    serializer_class = WebhookEndpointSerializer
-    permission_classes = [IsAPIKeyAuthenticated]
+    serializers = {"default": WebhookEndpointSerializer}
+    permissions = {"default": [IsAPIKeyAuthenticated]}
 
     def get_queryset(self):
         return webhook_endpoints_for_organization(self.request.organization)
@@ -353,11 +357,11 @@ class WebhookEndpointViewSet(
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class WebhookEventViewSet(viewsets.ReadOnlyModelViewSet):
+class WebhookEventViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View webhook event delivery history. Read-only with retry action for failed deliveries."""
 
-    permission_classes = [IsAPIKeyAuthenticated]
-    serializer_class = WebhookEventSerializer
+    permissions = {"default": [IsAPIKeyAuthenticated]}
+    serializers = {"default": WebhookEventSerializer}
 
     def get_queryset(self):
         return webhook_events_for_organization(self.request.organization)
@@ -375,7 +379,7 @@ class WebhookEventViewSet(viewsets.ReadOnlyModelViewSet):
 class CouponViewSet(OrgScopedModelViewSet):
     """Manage discount coupons for promotional pricing. Supports CRUD and redeem operations."""
 
-    serializer_class = CouponSerializer
+    serializers = {"default": CouponSerializer}
     service_class = CouponService
 
     def get_queryset(self):
@@ -389,11 +393,11 @@ class CouponViewSet(OrgScopedModelViewSet):
         return Response(self.get_serializer(coupon).data)
 
 
-class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+class AuditLogViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View audit log trail of all state changes. Read-only for compliance and debugging."""
 
-    permission_classes = [IsAPIKeyAuthenticated]
-    serializer_class = AuditLogSerializer
+    permissions = {"default": [IsAPIKeyAuthenticated]}
+    serializers = {"default": AuditLogSerializer}
 
     def get_queryset(self):
         from src.payment_gateway.subscription_engine.models import AuditLog
@@ -401,17 +405,19 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
         return AuditLog.objects.filter(organization=self.request.organization)
 
 
-class WhoAmIView(APIView):
+class WhoAmIViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
     """Return details about the authenticated API key and its organization.
 
     Merchants can use this endpoint to test that an API key is working and to
     confirm which organization and environment the key belongs to.
     """
 
-    permission_classes = [IsAPIKeyAuthenticated]
+    serializers = {"default": WhoAmISerializer}
+    permissions = {"default": [IsAPIKeyAuthenticated]}
 
     @extend_schema(tags=["developer_api"], responses={200: WhoAmISerializer})
-    def get(self, request, *args, **kwargs):
+    def list(self, request, *args, **kwargs):
+        """Return details about the authenticated API key and its organization."""
         api_key = getattr(request, "api_key", None)
         organization = getattr(request, "organization", None)
         serializer = WhoAmISerializer(

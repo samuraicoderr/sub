@@ -1,9 +1,14 @@
-from django.urls import path
+from rest_framework.routers import SimpleRouter
 
-from .views import NombaWebhookView
+from .views import NombaWebhookViewSet
 
 app_name = "nomba_webhooks"
 
-urlpatterns = [
-    path("webhook/", NombaWebhookView.as_view(), name="webhook"),
-]
+nomba_webhooks_router = SimpleRouter()
+nomba_webhooks_router.register(
+    r"nomba",
+    NombaWebhookViewSet,
+    basename="nomba-webhooks",
+)
+
+urlpatterns = nomba_webhooks_router.urls

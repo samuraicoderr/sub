@@ -1,23 +1,26 @@
-from rest_framework import generics, status, viewsets
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
+from src.lib.django.views_mixin import ViewSetHelperMixin
 from src.notifications.models import Notification
 from src.notifications.serializers import NotificationSerializer
-from src.lib.django.views_mixin import ViewSetHelperMixin
-
 
 
 class NotificationViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """
     ViewSet for managing user notifications.
-    
+
     Provides list, retrieve, mark as read, mark all as read, and unread count endpoints.
     """
-    serializer_class = NotificationSerializer
-    permission_classes = [IsAuthenticated]
+
+    serializers = {
+        "default": NotificationSerializer,
+    }
+    permissions = {
+        "default": [IsAuthenticated],
+    }
 
     def get_queryset(self):
         qs = Notification.objects.filter(user=self.request.user)
@@ -42,9 +45,9 @@ class NotificationViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
         POST /api/v1/notifications/mark-all-read/
         Marks all of the current user's unread notifications as read.
         """
-        updated = Notification.objects.filter(
-            user=request.user, is_read=False
-        ).update(is_read=True)
+        updated = Notification.objects.filter(user=request.user, is_read=False).update(
+            is_read=True
+        )
         return Response({"updated": updated})
 
     @action(detail=False, methods=["get"], url_path="unread-count")
@@ -53,7 +56,5 @@ class NotificationViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
         GET /api/v1/notifications/unread-count/
         Returns the count of unread notifications for the current user.
         """
-        count = Notification.objects.filter(
-            user=request.user, is_read=False
-        ).count()
+        count = Notification.objects.filter(user=request.user, is_read=False).count()
         return Response({"count": count})

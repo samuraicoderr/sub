@@ -44,6 +44,7 @@ if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
     from src.files.urls import files_router
     from src.notifications.urls import notification_router
     from src.organizations.urls import organizations_router
+    from src.payment_gateway.nomba_webhooks.urls import nomba_webhooks_router
     from src.reset_password.routes import password_reset_router
     from src.users.auth import RefreshTokenView
     from src.users.urls import (
@@ -60,6 +61,7 @@ if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
             # [files_router, "files"],
             [notification_router, "notifications"],
             [organizations_router, "organizations"],
+            [nomba_webhooks_router, "nomba"],
             # [common_router, "common"],
             [password_reset_router, "password_reset", "password_reset"],
             [developer_dashboard_router, "developer_dashboard"],
@@ -73,21 +75,13 @@ if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
             RefreshTokenView.as_view(),
             name="token_refresh",
         ),
-        path(
-            "api/nomba/",
-            include("src.payment_gateway.nomba_webhooks.urls", namespace="nomba_webhooks"),
-        ),
     ]
     urlpatterns += django_urls
-    
 
 
 if SURFACE in ("DEVELOPER_API", "ALL"):
     from src.developer_api.urls import (
         developer_api_router,
-    )
-    from src.developer_api.urls import (
-        urlpatterns as developer_api_urlpatterns,
     )
 
     shared_routers.extend(
@@ -95,9 +89,6 @@ if SURFACE in ("DEVELOPER_API", "ALL"):
             [developer_api_router, "developer_api"],
         ]
     )
-    urlpatterns += [
-        path("api/v1/", include((developer_api_urlpatterns, "developer_api"))),
-    ]
 
 
 def health(request):
