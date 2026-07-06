@@ -120,7 +120,7 @@ export default function OrganizationPage() {
       </div>
 
       {/* Organization details */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-md border border-slate-200 bg-white p-6">
         <div className="flex items-center gap-2">
           <Building2 size={18} className="text-slate-500" />
           <h2 className="text-base font-semibold text-slate-900">
@@ -132,7 +132,7 @@ export default function OrganizationPage() {
         </p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg border border-slate-100 bg-slate-50 p-4">
+          <div className="rounded-md border border-slate-100 bg-slate-50 p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
               Name
             </p>
@@ -140,7 +140,7 @@ export default function OrganizationPage() {
               {activeOrganization?.name ?? "—"}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-100 bg-slate-50 p-4">
+          <div className="rounded-md border border-slate-100 bg-slate-50 p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
               Slug
             </p>
@@ -148,7 +148,7 @@ export default function OrganizationPage() {
               {activeOrganization?.slug ?? "—"}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-100 bg-slate-50 p-4">
+          <div className="rounded-md border border-slate-100 bg-slate-50 p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
               Members
             </p>
@@ -157,7 +157,7 @@ export default function OrganizationPage() {
               {activeOrganization?.member_count ?? 0}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-100 bg-slate-50 p-4">
+          <div className="rounded-md border border-slate-100 bg-slate-50 p-4">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
               Created
             </p>
@@ -171,7 +171,7 @@ export default function OrganizationPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-md border border-slate-200 bg-white p-6">
         <div className="flex items-center gap-2">
           <Shield size={18} className="text-slate-500" />
           <h2 className="text-base font-semibold text-slate-900">
@@ -184,7 +184,7 @@ export default function OrganizationPage() {
         </p>
 
         {!isAdmin && (
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             Only admins can modify the IP whitelist.
           </div>
         )}
@@ -206,7 +206,7 @@ export default function OrganizationPage() {
                   }
                 }}
                 placeholder="Add IP or CIDR"
-                className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#7e91a2] focus:outline-none focus:ring-1 focus:ring-[#7e91a2]"
+                className="h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#7e91a2] focus:outline-none focus:ring-1 focus:ring-[#7e91a2]"
               />
               {validationError && (
                 <p className="mt-1 text-sm text-red-600">{validationError}</p>
@@ -215,7 +215,7 @@ export default function OrganizationPage() {
             <button
               type="button"
               onClick={handleAdd}
-              className="flex h-11 items-center gap-2 rounded-full bg-[#7e91a2] px-4 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#6f8292] active:scale-[0.98]"
+              className="flex h-11 items-center gap-2 rounded-full bg-[#7e91a2] px-4 text-sm font-medium text-white transition-all hover:bg-[#6f8292] active:scale-[0.98]"
             >
               <Plus size={16} />
               Add IP
@@ -234,7 +234,7 @@ export default function OrganizationPage() {
               {localIps.map((ip) => (
                 <div
                   key={ip}
-                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+                  className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
                 >
                   <span>{ip}</span>
                   {isAdmin && (
@@ -259,7 +259,7 @@ export default function OrganizationPage() {
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="flex items-center gap-2 rounded-full bg-[#7e91a2] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#6f8292] active:scale-[0.98] disabled:opacity-60"
+              className="flex items-center gap-2 rounded-full bg-[#7e91a2] px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-[#6f8292] active:scale-[0.98] disabled:opacity-60"
             >
               <Save size={16} />
               {isSaving ? "Saving..." : "Save Changes"}
@@ -268,7 +268,7 @@ export default function OrganizationPage() {
         )}
 
         {saveError && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {saveError}
           </div>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { TableSkeleton } from "./TableSkeleton";
 import { useState } from "react";
 import { Copy, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -118,13 +119,7 @@ export function WebhooksManager() {
     }
   }
 
-  if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-        Loading webhooks...
-      </div>
-    );
-  }
+  if (isLoading) return <TableSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -136,13 +131,13 @@ export function WebhooksManager() {
       </div>
 
       {(loadError || error) && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {loadError instanceof Error ? loadError.message : error}
         </div>
       )}
 
       {/* Webhook Signing Secret */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-md border border-slate-200 bg-white p-6">
         <h2 className="text-base font-semibold text-slate-900">
           Webhook Signing Secret
         </h2>
@@ -151,7 +146,7 @@ export function WebhooksManager() {
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+          <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2">
             <code className="font-mono text-sm text-slate-900">
               {rotatedSecret
                 ? rotatedSecret
@@ -189,7 +184,7 @@ export function WebhooksManager() {
             <button
               type="button"
               onClick={() => copySecret(rotatedSecret)}
-              className="flex items-center gap-2 rounded-full bg-[#7e91a2] px-4 py-2 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#6f8292] active:scale-[0.98]"
+              className="flex items-center gap-2 rounded-full bg-[#7e91a2] px-4 py-2 text-sm font-medium text-white transition-all hover:bg-[#6f8292] active:scale-[0.98]"
             >
               <Copy size={16} />
               Copy secret
@@ -201,7 +196,7 @@ export function WebhooksManager() {
               type="button"
               onClick={() => setConfirmOpen(true)}
               disabled={isRotating}
-              className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all hover:bg-slate-50 active:scale-[0.98] disabled:opacity-60"
+              className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.98] disabled:opacity-60"
             >
               {isRotating ? "Rotating..." : "Rotate Secret"}
             </button>
@@ -209,7 +204,7 @@ export function WebhooksManager() {
         </div>
 
         {rotateError && (
-          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {rotateError}
           </div>
         )}
@@ -217,7 +212,7 @@ export function WebhooksManager() {
 
       <form
         onSubmit={handleCreate}
-        className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="space-y-4 rounded-md border border-slate-200 bg-white p-6"
       >
         <h2 className="text-base font-semibold text-slate-900">Add endpoint</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -259,7 +254,7 @@ export function WebhooksManager() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            className="flex items-center gap-2 rounded-full bg-[#c5f045] px-4 py-2 text-sm font-medium text-slate-900 font-bold hover:bg-[#b0d938] disabled:opacity-60 transition-colors"
           >
             <Plus size={16} />
             {isSubmitting ? "Adding..." : "Add endpoint"}
@@ -267,7 +262,7 @@ export function WebhooksManager() {
         </div>
       </form>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

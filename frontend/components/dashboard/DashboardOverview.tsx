@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
+import { Activity, Users, CheckCircle } from "lucide-react";
 import { useDashboardSummary } from "@/lib/api/query";
 import FrontendRoutes from "@/lib/api/FrontendRoutes";
 import type { Invoice, Payment } from "@/lib/api/types/billing.types";
@@ -103,14 +104,46 @@ export function DashboardOverview() {
         </p>
       </div>
 
+      {/* 3 Main KPIs */}
+      <div className="grid gap-4 sm:grid-cols-3 mb-4">
+        {cards.filter(c => ["Active subscriptions", "Total customers", "Active plans"].includes(c.label)).map((card, index) => {
+          const isFirst = index === 0;
+          return (
+            <div
+              key={card.label}
+              className={`relative overflow-hidden rounded-md border p-6 transition-all ${
+                isFirst
+                  ? "bg-[#c5f045] border-[#c5f045] shadow-sm"
+                  : "bg-[#c5f045]/10 border-[#c5f045]/40"
+              }`}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${isFirst ? "bg-slate-900/10 text-slate-900" : "bg-[#c5f045]/20 text-[#8ba830]"}`}>
+                  {card.label === "Active subscriptions" && <Activity size={20} />}
+                  {card.label === "Total customers" && <Users size={20} />}
+                  {card.label === "Active plans" && <CheckCircle size={20} />}
+                </div>
+                <p className={`text-sm font-semibold ${isFirst ? "text-slate-900" : "text-slate-800"}`}>
+                  {card.label}
+                </p>
+              </div>
+              <p className={`text-4xl font-black tracking-tight ${isFirst ? "text-slate-900" : "text-slate-900"}`}>
+                {card.value}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 4 Secondary KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((card) => (
+        {cards.filter(c => !["Active subscriptions", "Total customers", "Active plans"].includes(c.label)).map((card) => (
           <div
             key={card.label}
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+            className="rounded-md border border-slate-200 bg-white p-5"
           >
             <p className="text-sm font-medium text-slate-500">{card.label}</p>
-            <p className="mt-2 text-3xl font-semibold text-slate-900">
+            <p className="mt-2 text-2xl font-semibold text-slate-900">
               {card.value}
             </p>
           </div>
@@ -118,7 +151,7 @@ export function DashboardOverview() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <section className="rounded-md border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <h2 className="text-base font-semibold text-slate-900">
               Recent invoices
@@ -159,7 +192,7 @@ export function DashboardOverview() {
           </ul>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <section className="rounded-md border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <h2 className="text-base font-semibold text-slate-900">
               Recent payments

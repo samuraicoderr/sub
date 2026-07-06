@@ -1,5 +1,6 @@
 "use client";
 
+import { TableSkeleton } from "./TableSkeleton";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { usePlans } from "@/lib/api/query";
@@ -21,17 +22,11 @@ export function PlansList() {
   const { activeOrganizationId } = useOrganization();
   const { data: plans = [], isLoading, error } = usePlans(activeOrganizationId);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-        Loading plans...
-      </div>
-    );
-  }
+  if (isLoading) return <TableSkeleton />;
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
         {error instanceof Error ? error.message : "Failed to load plans"}
       </div>
     );
@@ -48,13 +43,13 @@ export function PlansList() {
         </div>
         <Link
           href={FrontendRoutes.dashboardRoutes.plans + "/new"}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="rounded-full bg-[#c5f045] px-4 py-2 text-sm font-medium text-slate-900 font-bold hover:bg-[#b0d938] transition-colors"
         >
           Create plan
         </Link>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>
@@ -112,11 +107,7 @@ export function PlansList() {
                 </td>
                 <td className="whitespace-nowrap px-6 py-4 text-sm">
                   <span
-                    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                      plan.is_active
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
+                    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${ plan.is_active ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600" }`}
                   >
                     {plan.is_active ? "Active" : "Inactive"}
                   </span>

@@ -93,7 +93,7 @@ export default function Home() {
     >
       {/* 1. Announcement Banner */}
       <div className="fixed top-0 left-0 w-full z-50 bg-white border-b border-border py-2 px-4 flex items-center justify-between md:justify-center min-h-[3.5rem] gap-2 md:gap-6">
-        <div className="flex flex-row items-center gap-2 sm:gap-3 justify-start">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-1 sm:gap-3 justify-start">
           <span className="text-[10px] font-bold text-green-700 bg-green-50 border border-green-300 px-2 py-0.5 rounded-sm tracking-wider uppercase flex-shrink-0">
             Announcement
           </span>
@@ -335,16 +335,16 @@ export default function Home() {
                 He's just getting started.
               </p>
               <p className="text-sm text-slate-500 mb-8 font-medium leading-relaxed">
-                Because recurring payments aren't subscriptions. Subscriptions
+                Because subscriptions aren't just recurring payments. Subscriptions
                 are infrastructure.
               </p>
 
               <div className="relative h-64 rounded-xl overflow-hidden border border-slate-200">
                 <Image
-                  src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=800&auto=format&fit=crop"
+                  src="/images/tunde_laptop_incomplete.png"
                   layout="fill"
                   objectFit="cover"
-                  alt="Developer working late"
+                  alt="Developer working late on incomplete subscription system"
                 />
               </div>
             </div>
@@ -473,9 +473,9 @@ export default function Home() {
                 a different thing entirely.
               </p>
 
-              <div className="inline-flex items-center gap-3 bg-[#c5f045] text-slate-900 px-6 py-3 rounded-full font-bold text-lg mb-8">
+              <Link href="/dashboard" className="inline-flex items-center gap-3 bg-[#c5f045] hover:bg-[#b0d938] transition-colors text-slate-900 px-6 py-3 rounded-full font-bold text-lg mb-8">
                 <Database size={20} /> Sub does both.
-              </div>
+              </Link>
 
               <div className="flex flex-wrap gap-3 text-slate-300 font-medium text-xs">
                 <span className="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-full flex items-center gap-1.5">
@@ -545,7 +545,7 @@ export default function Home() {
           <div className="pt-10 border-t border-slate-800 w-full flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="md:w-1/2">
               <p className="text-lg font-bold text-white mb-1">
-                Existing payment solutions treat subscriptions as an
+                Existing payment solutions treat subscriptions <br className="hidden md:block" /> as an
                 afterthought.
               </p>
               <p className="text-lg font-bold text-[#c5f045]">
@@ -553,7 +553,7 @@ export default function Home() {
               </p>
             </div>
             <div className="md:w-1/2 md:text-right">
-              <p className="text-sm text-slate-400 font-medium">
+              <p className="text-lg font-bold text-slate-400">
                 Most payment gateways help you collect money.
                 <br />
                 Sub helps you run a subscription business.
@@ -587,8 +587,8 @@ export default function Home() {
                   from one dashboard or API.
                 </p>
                 <Link
-                  href="/login"
-                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2"
+                  href="/auth/register"
+                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2 underline underline-offset-4"
                 >
                   Create Your First Plan <ArrowRight size={14} />
                 </Link>
@@ -670,8 +670,8 @@ export default function Home() {
                   Or save it as customer credit. Your choice.
                 </p>
                 <Link
-                  href="/login"
-                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2"
+                  href="/auth/register"
+                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2 underline underline-offset-4"
                 >
                   Try the API <ArrowRight size={14} />
                 </Link>
@@ -694,8 +694,8 @@ export default function Home() {
                   Virtual Account. Keep subscriptions alive. Recover revenue.
                 </p>
                 <Link
-                  href="/login"
-                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2"
+                  href="/auth/register"
+                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2 underline underline-offset-4"
                 >
                   Start Recovering Revenue <ArrowRight size={14} />
                 </Link>
@@ -764,8 +764,8 @@ export default function Home() {
                   frontend engineering required.
                 </p>
                 <Link
-                  href="/login"
-                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2"
+                  href="/auth/register"
+                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2 underline underline-offset-4"
                 >
                   Launch Your Portal <ArrowRight size={14} />
                 </Link>
@@ -792,8 +792,8 @@ export default function Home() {
                   <li>• subscription.cancelled</li>
                 </ul>
                 <Link
-                  href="/login"
-                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2"
+                  href="/auth/register"
+                  className="font-bold text-slate-900 text-sm hover:text-slate-600 flex items-center gap-2 underline underline-offset-4"
                 >
                   Explore Webhooks <ArrowRight size={14} />
                 </Link>
@@ -981,6 +981,15 @@ export default function Home() {
           </div>
 
           <div>
+            <div className="mb-6">
+              <Image 
+                src="/images/nomba_logo.png" 
+                alt="Nomba Logo" 
+                width={140} 
+                height={32} 
+                className="h-8 w-auto object-contain"
+              />
+            </div>
             <h2 className="text-2xl font-bold text-white mb-3">
               Powered by Nomba
             </h2>
@@ -1224,7 +1233,7 @@ export default function Home() {
       >
         <div className="max-w-6xl mx-auto text-center gsap-reveal">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm bg-white text-slate-800 text-[10px] font-bold mb-6 tracking-widest border border-slate-200">
-            BUILT ON SUB
+            Built on Sub
           </div>
           <h2 className="text-3xl font-bold mb-4 text-slate-900">
             Meet PayPlan
@@ -1238,26 +1247,26 @@ export default function Home() {
           <div className="relative max-w-4xl mx-auto rounded-xl overflow-hidden border border-slate-200 group cursor-pointer h-[400px] md:h-[500px]">
             <div className="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-colors z-10"></div>
             <Image
-              src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=1200&auto=format&fit=crop"
+              src="/images/payplan_nigerian.png"
               alt="PayPlan Interface"
               layout="fill"
               objectFit="cover"
               className="w-full transform group-hover:scale-105 transition-transform duration-700"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-8 text-left z-20">
-              <div className="transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-                <h3 className="text-xl md:text-2xl font-bold text-white mb-2">
+            <div className="absolute inset-0 bg-black/50 flex flex-col justify-center items-center p-8 text-center z-20">
+              <div className="transform scale-95 group-hover:scale-100 transition-transform duration-500">
+                <h3 className="text-2xl md:text-3xl font-bold text-white mb-4">
                   Consumer app, developer infra.
                 </h3>
-                <p className="text-white/80 text-sm max-w-xl mb-6 leading-relaxed font-medium">
+                <p className="text-white/90 text-sm md:text-base max-w-xl mx-auto mb-8 leading-relaxed font-medium">
                   PayPlan uses Sub's underlying API to manage complex
                   multi-party recurring billing without building any core
                   billing logic itself.
                 </p>
-                <div>
+                <div className="w-full sm:w-auto px-4 sm:px-0">
                   <Link
                     href="#"
-                    className="bg-white hover:bg-[#c5f045] text-slate-900 px-6 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2 border border-white transition-colors"
+                    className="w-full sm:w-auto justify-center bg-white hover:bg-[#c5f045] text-slate-900 px-6 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2 border border-white transition-colors"
                   >
                     Learn More →
                   </Link>
@@ -1280,7 +1289,7 @@ export default function Home() {
           </p>
           <Link
             href="/dashboard"
-            className="bg-[#c5f045] hover:bg-[#b0d938] text-slate-900 px-8 py-3.5 rounded-full font-bold border border-[#b0d938] transition-all text-sm inline-block"
+            className="w-full sm:w-auto bg-[#c5f045] hover:bg-[#b0d938] text-slate-900 px-8 py-3.5 rounded-full font-bold border border-[#b0d938] transition-all text-sm inline-block text-center"
           >
             Create Free Account
           </Link>

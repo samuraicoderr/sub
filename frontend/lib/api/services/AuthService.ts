@@ -3,7 +3,9 @@ import { BackendRoutes } from "../BackendRoutes";
 import { 
     LoginCredentialsType,
     OAuthLoginResponse,
-    RawOAuthLoginResponse 
+    RawOAuthLoginResponse,
+    RegisterDataType,
+    RegisterResponseType
 } from "../types";
 
 
@@ -13,6 +15,15 @@ export class AuthService {
         const res = await apiClient.post<RawOAuthLoginResponse>(
             BackendRoutes.auth.login, 
             credentials,
+            { requiresAuth: false }
+        );
+        return res.data;
+    }
+
+    static async register(data: RegisterDataType): Promise<RegisterResponseType> {
+        const res = await apiClient.post<RegisterResponseType>(
+            BackendRoutes.auth.register,
+            data,
             { requiresAuth: false }
         );
         return res.data;
