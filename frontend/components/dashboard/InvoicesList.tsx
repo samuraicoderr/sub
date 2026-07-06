@@ -66,7 +66,38 @@ export function InvoicesList() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+      {/* Mobile Card View */}
+      <div className="block md:hidden space-y-4">
+        {invoices.length === 0 ? (
+          <div className="rounded-md border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            No invoices found.
+          </div>
+        ) : (
+          invoices.map((invoice) => (
+            <div key={invoice.id} className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between mb-3">
+                <Link
+                  href={FrontendRoutes.dashboardRoutes.invoiceDetail(invoice.id)}
+                  className="font-medium text-slate-900 hover:underline"
+                >
+                  {formatCurrency(invoice.amount_due)}
+                </Link>
+                <StatusBadge status={invoice.status} />
+              </div>
+              <div className="text-sm text-slate-600 mb-1 flex justify-between">
+                <span>Invoice: {invoice.id.slice(-8).toUpperCase()}</span>
+                <span>Due: {formatDate(invoice.due_date)}</span>
+              </div>
+              <div className="text-sm text-slate-500">
+                Paid: {formatDate(invoice.paid_at)}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-hidden rounded-md border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

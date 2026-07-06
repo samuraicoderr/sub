@@ -145,9 +145,10 @@ export function PlanForm({ plan }: PlanFormProps) {
               id="currency"
               type="text"
               required
+              disabled
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="form-control mt-1"
+              className="form-control mt-1 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
               placeholder="NGN"
             />
           </div>
@@ -174,7 +175,7 @@ export function PlanForm({ plan }: PlanFormProps) {
 
           <div>
             <label htmlFor="interval-count" className="block text-sm font-medium text-slate-700">
-              Interval count
+              Interval count ({interval})
             </label>
             <input
               id="interval-count"
@@ -218,7 +219,7 @@ export function PlanForm({ plan }: PlanFormProps) {
         <div className="flex items-center justify-end gap-3 pt-2">
           <Link
             href={FrontendRoutes.dashboardRoutes.plans}
-            className="rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </Link>

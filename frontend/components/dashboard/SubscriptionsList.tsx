@@ -70,7 +70,47 @@ export function SubscriptionsList() {
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+      {/* Mobile Card View */}
+      <div className="block md:hidden space-y-4">
+        {subscriptions.length === 0 ? (
+          <div className="rounded-md border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            No subscriptions found.
+          </div>
+        ) : (
+          subscriptions.map((subscription) => (
+            <div key={subscription.id} className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between mb-3">
+                <Link
+                  href={FrontendRoutes.dashboardRoutes.subscriptionDetail(subscription.id)}
+                  className="hover:opacity-80"
+                >
+                  <StatusBadge status={subscription.status} />
+                </Link>
+                <div className="text-xs font-medium text-slate-700">
+                  {formatDate(subscription.current_period_start)} - {formatDate(subscription.current_period_end)}
+                </div>
+              </div>
+              <div className="grid gap-2 text-sm text-slate-600">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Trial Ends:</span>
+                  <span>{formatDate(subscription.trial_end)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Canceled:</span>
+                  <span>{formatDate(subscription.canceled_at)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Cancel at End:</span>
+                  <span>{subscription.cancel_at_period_end ? "Yes" : "No"}</span>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-hidden rounded-md border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>
