@@ -23,6 +23,7 @@ from src.developer_dashboard.serializers import (
     WebhookEndpointSerializer,
     WebhookEventSerializer,
 )
+from src.lib.django.views_mixin import ViewSetHelperMixin
 from src.lib.django.viewsets import ServiceBackedModelViewSet
 from src.organizations.models import Organization
 from src.organizations.permissions import IsOrganizationAdmin, IsOrganizationMember
@@ -65,13 +66,13 @@ from src.payment_gateway.subscription_engine.services import (
 class DashboardModelViewSet(ServiceBackedModelViewSet):
     """Base dashboard viewset: session auth + active organization membership. For authenticated org members accessing the dashboard."""
 
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
 
 class CustomerDashboardViewSet(DashboardModelViewSet):
     """Manage customers from the dashboard. View and update customer records for billing management."""
 
-    serializer_class = CustomerSerializer
+    serializers = {"default": CustomerSerializer}
     service_class = CustomerService
 
     def get_queryset(self):
@@ -81,7 +82,7 @@ class CustomerDashboardViewSet(DashboardModelViewSet):
 class PlanDashboardViewSet(DashboardModelViewSet):
     """Manage pricing plans from the dashboard. Create and configure plans for your products."""
 
-    serializer_class = PlanSerializer
+    serializers = {"default": PlanSerializer}
     service_class = PlanService
 
     def get_queryset(self):
@@ -91,28 +92,30 @@ class PlanDashboardViewSet(DashboardModelViewSet):
 class SettlementBankDashboardViewSet(DashboardModelViewSet):
     """Manage settlement bank accounts from the dashboard."""
 
-    serializer_class = SettlementBankSerializer
+    serializers = {"default": SettlementBankSerializer}
     service_class = SettlementBankService
+    permissions = {
+        "default": [IsAuthenticated, IsOrganizationMember],
+        "create": [IsAuthenticated, IsOrganizationMember, CanManageSettlementBank],
+        "update": [IsAuthenticated, IsOrganizationMember, CanManageSettlementBank],
+        "partial_update": [
+            IsAuthenticated,
+            IsOrganizationMember,
+            CanManageSettlementBank,
+        ],
+        "destroy": [IsAuthenticated, IsOrganizationMember, CanManageSettlementBank],
+    }
 
     def get_queryset(self):
         return SettlementBank.objects.filter(
             organization=self.request.organization, deleted_at__isnull=True
         )
 
-    def get_permissions(self):
-        if self.action in ("create", "destroy", "update", "partial_update"):
-            return [
-                IsAuthenticated(),
-                IsOrganizationMember(),
-                CanManageSettlementBank(),
-            ]
-        return [IsAuthenticated(), IsOrganizationMember()]
-
 
 class SubscriptionDashboardViewSet(DashboardModelViewSet):
     """Manage subscriptions from the dashboard. View, cancel, reactivate, and change plans for customer subscriptions."""
 
-    serializer_class = SubscriptionSerializer
+    serializers = {"default": SubscriptionSerializer}
     service_class = SubscriptionService
 
     def get_queryset(self):
@@ -163,14 +166,15 @@ class SubscriptionDashboardViewSet(DashboardModelViewSet):
 
 
 class InvoiceDashboardViewSet(
+    ViewSetHelperMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     viewsets.GenericViewSet,
 ):
     """View invoices from the dashboard. Read-only access to billing records with void action."""
 
-    serializer_class = InvoiceSerializer
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    serializers = {"default": InvoiceSerializer}
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
     def get_queryset(self):
         return invoices_for_organization(self.request.organization).select_related(
@@ -186,11 +190,11 @@ class InvoiceDashboardViewSet(
         return Response(self.get_serializer(invoice).data)
 
 
-class PaymentDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+class PaymentDashboardViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View payment attempts from the dashboard. Read-only access to payment history and outcomes."""
 
-    serializer_class = PaymentSerializer
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    serializers = {"default": PaymentSerializer}
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
     def get_queryset(self):
         return payments_for_organization(self.request.organization).select_related(
@@ -198,11 +202,11 @@ class PaymentDashboardViewSet(viewsets.ReadOnlyModelViewSet):
         )
 
 
-class DunningAttemptDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+class DunningAttemptDashboardViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View dunning retry attempts from the dashboard. Read-only access to payment recovery efforts."""
 
-    serializer_class = DunningAttemptSerializer
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    serializers = {"default": DunningAttemptSerializer}
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
     def get_queryset(self):
         return DunningAttempt.objects.filter(
@@ -210,17 +214,18 @@ class DunningAttemptDashboardViewSet(viewsets.ReadOnlyModelViewSet):
         ).select_related("invoice", "subscription", "payment")
 
 
-class EntitlementDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+class EntitlementDashboardViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View feature entitlements from the dashboard. Read-only access to customer feature grants."""
 
-    serializer_class = EntitlementSerializer
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    serializers = {"default": EntitlementSerializer}
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
     def get_queryset(self):
         return Entitlement.objects.filter(organization=self.request.organization)
 
 
 class WebhookEndpointDashboardViewSet(
+    ViewSetHelperMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
     mixins.CreateModelMixin,
@@ -229,8 +234,8 @@ class WebhookEndpointDashboardViewSet(
 ):
     """Manage webhook endpoints from the dashboard. Configure event notification destinations."""
 
-    serializer_class = WebhookEndpointSerializer
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    serializers = {"default": WebhookEndpointSerializer}
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
     def get_queryset(self):
         return webhook_endpoints_for_organization(self.request.organization)
@@ -260,11 +265,11 @@ class WebhookEndpointDashboardViewSet(
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class WebhookEventDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+class WebhookEventDashboardViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View webhook event delivery history from the dashboard. Read-only access to event delivery status."""
 
-    serializer_class = WebhookEventSerializer
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    serializers = {"default": WebhookEventSerializer}
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
     def get_queryset(self):
         return webhook_events_for_organization(self.request.organization)
@@ -273,7 +278,7 @@ class WebhookEventDashboardViewSet(viewsets.ReadOnlyModelViewSet):
 class CouponDashboardViewSet(DashboardModelViewSet):
     """Manage coupons from the dashboard. Create and manage promotional discount codes."""
 
-    serializer_class = CouponSerializer
+    serializers = {"default": CouponSerializer}
     service_class = CouponService
 
     def get_queryset(self):
@@ -287,11 +292,11 @@ class CouponDashboardViewSet(DashboardModelViewSet):
         return Response(self.get_serializer(coupon).data)
 
 
-class AuditLogDashboardViewSet(viewsets.ReadOnlyModelViewSet):
+class AuditLogDashboardViewSet(ViewSetHelperMixin, viewsets.ReadOnlyModelViewSet):
     """View audit log trail from the dashboard. Read-only access to state change history for compliance."""
 
-    serializer_class = AuditLogSerializer
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    serializers = {"default": AuditLogSerializer}
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
     def get_queryset(self):
         from src.payment_gateway.subscription_engine.models import AuditLog
@@ -299,10 +304,10 @@ class AuditLogDashboardViewSet(viewsets.ReadOnlyModelViewSet):
         return AuditLog.objects.filter(organization=self.request.organization)
 
 
-class DashboardSummaryViewSet(viewsets.ViewSet):
+class DashboardSummaryViewSet(ViewSetHelperMixin, viewsets.ViewSet):
     """High-level metrics for the dashboard overview page. Returns MRR, subscription counts, customer counts, and recent activity."""
 
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
     def list(self, request):
         organization = request.organization
@@ -352,11 +357,11 @@ class DashboardSummaryViewSet(viewsets.ViewSet):
         )
 
 
-class OrganizationSecurityDashboardViewSet(viewsets.GenericViewSet):
+class OrganizationSecurityDashboardViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
     """Manage organization security settings: IP whitelist and webhook secret."""
 
-    serializer_class = OrganizationSecuritySerializer
-    permission_classes = [IsAuthenticated, IsOrganizationAdmin]
+    serializers = {"default": OrganizationSecuritySerializer}
+    permissions = {"default": [IsAuthenticated, IsOrganizationAdmin]}
 
     def list(self, request):
         """Return current security settings (allowed_ips, webhook_secret)."""
@@ -377,7 +382,7 @@ class OrganizationSecurityDashboardViewSet(viewsets.GenericViewSet):
         return Response({"allowed_ips": updated.allowed_ips})
 
 
-class TransferUtilityDashboardViewSet(viewsets.ViewSet):
+class TransferUtilityDashboardViewSet(ViewSetHelperMixin, viewsets.ViewSet):
     """Proxy Nomba transfer utilities for authenticated dashboard users.
 
     The dashboard frontend needs bank codes and account lookup to build
@@ -386,7 +391,7 @@ class TransferUtilityDashboardViewSet(viewsets.ViewSet):
     API key for read-only utility calls.
     """
 
-    permission_classes = [IsAuthenticated, IsOrganizationMember]
+    permissions = {"default": [IsAuthenticated, IsOrganizationMember]}
 
     @action(detail=False, methods=["get"], url_path="banks")
     def banks(self, request):

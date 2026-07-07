@@ -10,8 +10,12 @@ from django.conf import settings
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
-from django.views import View
+from rest_framework import viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
 
+from src.common.serializers import EmptySerializer
+from src.lib.django.views_mixin import ViewSetHelperMixin
 from src.payment_gateway.subscription_engine.models import (
     Invoice,
     Payment,
@@ -26,7 +30,7 @@ from src.payment_gateway.subscription_engine.services import (
 logger = logging.getLogger(__name__)
 
 
-class NombaWebhookView(View):
+class NombaWebhookViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
     """Receive and process Nomba checkout webhooks.
 
     Authentication is performed via a shared secret header (`X-Nomba-Secret`)
@@ -35,9 +39,16 @@ class NombaWebhookView(View):
     defense and recommend IP filtering at the load balancer.
     """
 
+    serializers = {
+        "default": EmptySerializer,
+    }
+    permissions = {
+        "default": [AllowAny],
+    }
     http_method_names = ["post", "head"]
 
-    def post(self, request, *args, **kwargs):
+    @action(detail=False, methods=["post"], url_path="webhook")
+    def webhook(self, request, *args, **kwargs):
         if not self._authorized(request):
             return JsonResponse({"error": "Unauthorized"}, status=401)
 
