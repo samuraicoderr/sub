@@ -1,7 +1,6 @@
 from django.test import RequestFactory, TestCase
-from django.urls import reverse
 
-from src.developer_api.views import WhoAmIView
+from src.developer_api.views import WhoAmIViewSet
 from src.organizations.models import Organization, OrganizationAPIKey
 
 
@@ -19,10 +18,10 @@ class WhoAmIViewTests(TestCase):
 
     def test_whoami_returns_key_and_organization_details(self):
         request = self.factory.get(
-            reverse("developer_api:developer-whoami"),
+            "/api/v1/whoami/",
             HTTP_AUTHORIZATION=f"Bearer {self.raw_key}",
         )
-        response = WhoAmIView.as_view()(request)
+        response = WhoAmIViewSet.as_view({"get": "list"})(request)
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["object"], "whoami")
@@ -34,7 +33,7 @@ class WhoAmIViewTests(TestCase):
         self.assertIn("customers", response.data["capabilities"])
 
     def test_whoami_rejects_unauthenticated_requests(self):
-        request = self.factory.get(reverse("developer_api:developer-whoami"))
-        response = WhoAmIView.as_view()(request)
+        request = self.factory.get("/api/v1/whoami/")
+        response = WhoAmIViewSet.as_view({"get": "list"})(request)
 
         self.assertEqual(response.status_code, 403)

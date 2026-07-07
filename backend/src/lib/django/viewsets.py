@@ -35,8 +35,16 @@ class ServiceBackedModelViewSet(ViewSetHelperMixin, viewsets.ModelViewSet):
         )
 
     def _actor(self):
-        """Return the actor for service audit logging. Overridable per surface."""
-        return getattr(self.request, "user", None)
+        """Return the actor for service audit logging. Overridable per surface.
+
+        Returns None when the request has no authenticated user (e.g. API-key
+        auth on the developer_api surface), so that audit logs written via
+        that surface store a null actor rather than failing on AnonymousUser.
+        """
+        user = getattr(self.request, "user", None)
+        if user is not None and not user.is_authenticated:
+            return None
+        return user
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
