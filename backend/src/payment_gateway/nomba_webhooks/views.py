@@ -1,15 +1,14 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
 import logging
-from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
 from django.http import JsonResponse
-from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
@@ -18,7 +17,6 @@ from src.common.serializers import EmptySerializer
 from src.lib.django.views_mixin import ViewSetHelperMixin
 from src.payment_gateway.subscription_engine.models import (
     Invoice,
-    Payment,
     PaymentMethod,
     Subscription,
 )
@@ -33,10 +31,11 @@ logger = logging.getLogger(__name__)
 class NombaWebhookViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
     """Receive and process Nomba checkout webhooks.
 
-    Authentication is performed via a shared secret header (`X-Nomba-Secret`)
-    or IP allowlist. Nomba does not document a standard webhook signature at
-    the time of writing, so we support a configurable secret as the primary
-    defense and recommend IP filtering at the load balancer.
+    Authentication is performed via Nomba's documented HMAC-SHA256 webhook
+    signature. The signature is read from the header configured by
+    ``NOMBA_WEBHOOK_SIGNATURE`` (default: ``nomba-signature``) and verified
+    with the shared secret configured by ``NOMBA_WEBHOOK_SECRET``. An IP
+    allowlist is used only when no signing secret is configured.
     """
 
     serializers = {
@@ -80,26 +79,85 @@ class NombaWebhookViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
 
     def _authorized(self, request) -> bool:
         configured_secret = getattr(settings, "NOMBA_WEBHOOK_SECRET", None)
-        if configured_secret:
-            header_secret = request.headers.get("X-Nomba-Secret")
-            if hmac.compare_digest(configured_secret, header_secret or ""):
-                return True
-
         allowed_ips = getattr(settings, "NOMBA_WEBHOOK_IPS", [])
+        debug = getattr(settings, "DEBUG", False)
+
+        # Primary: HMAC-SHA256 signature verification per Nomba docs.
+        if configured_secret:
+            return self._signature_valid(request, configured_secret)
+
+        # Secondary: IP allowlist.
         if allowed_ips:
             client_ip = self._client_ip(request)
             if client_ip and client_ip in allowed_ips:
                 return True
 
         # In DEBUG mode without explicit config, accept the webhook to ease local dev.
-        if (
-            getattr(settings, "DEBUG", False)
-            and not configured_secret
-            and not allowed_ips
-        ):
+        if debug and not configured_secret and not allowed_ips:
             return True
 
         return False
+
+    def _signature_valid(self, request, secret: str) -> bool:
+        signature_header = getattr(
+            settings, "NOMBA_WEBHOOK_SIGNATURE", "nomba-signature"
+        )
+        expected_signature = request.headers.get(signature_header)
+        timestamp = request.headers.get("nomba-timestamp")
+
+        if not expected_signature or not timestamp:
+            logger.warning(
+                "Nomba webhook missing '%s' or 'nomba-timestamp' header.",
+                signature_header,
+            )
+            return False
+
+        try:
+            payload = json.loads(request.body)
+        except json.JSONDecodeError as exc:
+            logger.warning("Nomba webhook received invalid JSON during auth: %s", exc)
+            return False
+
+        computed_signature = self._compute_signature(payload, secret, timestamp)
+        if not computed_signature:
+            return False
+
+        return hmac.compare_digest(
+            expected_signature.lower(), computed_signature.lower()
+        )
+
+    @staticmethod
+    def _compute_signature(payload: dict, secret: str, timestamp: str) -> str | None:
+        data = payload.get("data") or {}
+        merchant = data.get("merchant") or {}
+        transaction = data.get("transaction") or {}
+
+        event_type = payload.get("event_type", "")
+        request_id = payload.get("requestId", "")
+        user_id = merchant.get("userId", "")
+        wallet_id = merchant.get("walletId", "")
+        transaction_id = transaction.get("transactionId", "")
+        transaction_type = transaction.get("type", "")
+        transaction_time = transaction.get("time", "")
+        transaction_response_code = transaction.get("responseCode", "")
+
+        if transaction_response_code and transaction_response_code.lower() == "null":
+            transaction_response_code = ""
+
+        hashing_payload = (
+            f"{event_type}:{request_id}:{user_id}:{wallet_id}:"
+            f"{transaction_id}:{transaction_type}:{transaction_time}:"
+            f"{transaction_response_code}:{timestamp}"
+        )
+
+        try:
+            digest = hmac.new(
+                secret.encode(), hashing_payload.encode(), hashlib.sha256
+            ).digest()
+            return base64.b64encode(digest).decode()
+        except Exception as exc:
+            logger.warning("Failed to compute Nomba webhook signature: %s", exc)
+            return None
 
     @staticmethod
     def _client_ip(request) -> str | None:

@@ -45,6 +45,15 @@ else:
     NOMBA_ACCOUNT_ID = SANDBOX_NOMBA_ACCOUNT_ID
 
 # Nomba webhook receiver configuration.
-NOMBA_WEBHOOK_SECRET = os.getenv("NOMBA_WEBHOOK_SECRET", "")
 NOMBA_WEBHOOK_IPS = os.getenv("NOMBA_WEBHOOK_IPS", "").split(",")
 NOMBA_WEBHOOK_IPS = [ip.strip() for ip in NOMBA_WEBHOOK_IPS if ip.strip()]
+
+NOMBA_WEBHOOK_SECRET = os.getenv("NOMBA_WEBHOOK_SECRET", "NombaHackathon2026")
+NOMBA_WEBHOOK_SIGNATURE= os.getenv("NOMBA_WEBHOOK_SIGNATURE", "nomba-signature")
+# 🔐 Webhook signing key: NombaHackathon2026
+
+#   We sign every webhook we forward to you. Use this key to verify the
+
+#   `nomba-signature` header so you know it genuinely came from Nomba.
+
+#   Validation steps: https://developer.nomba.com/docs/api-basics/webhook
