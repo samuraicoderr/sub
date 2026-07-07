@@ -3,10 +3,23 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
-import { Activity, Users, CheckCircle } from "lucide-react";
+import { Activity, Users, ArrowUpRight, ShieldCheck, CheckCircle } from "lucide-react";
 import { useDashboardSummary } from "@/lib/api/query";
 import FrontendRoutes from "@/lib/api/FrontendRoutes";
 import type { Invoice, Payment } from "@/lib/api/types/billing.types";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+} from "recharts";
 
 function formatCurrency(amount: number, currency = "NGN"): string {
   return new Intl.NumberFormat("en-NG", {
@@ -22,6 +35,22 @@ function formatDate(dateString: string): string {
     year: "numeric",
   });
 }
+
+const mrrData = [
+  { month: "Jan", mrr: 2100000 },
+  { month: "Feb", mrr: 2400000 },
+  { month: "Mar", mrr: 2900000 },
+  { month: "Apr", mrr: 3100000 },
+  { month: "May", mrr: 3800000 },
+  { month: "Jun", mrr: 4500000 },
+];
+
+const planDistributionData = [
+  { name: "Basic", value: 400 },
+  { name: "Pro", value: 300 },
+  { name: "Enterprise", value: 100 },
+];
+const PIE_COLORS = ["#0b6e4f", "#c5f045", "#2a6fb2"];
 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
@@ -104,50 +133,132 @@ export function DashboardOverview() {
         </p>
       </div>
 
-      {/* 3 Main KPIs */}
-      <div className="grid gap-4 sm:grid-cols-3 mb-4">
-        {cards.filter(c => ["Active subscriptions", "Total customers", "Active plans"].includes(c.label)).map((card, index) => {
-          const isFirst = index === 0;
-          return (
-            <div
-              key={card.label}
-              className={`relative overflow-hidden rounded-md border p-6 transition-all ${
-                isFirst
-                  ? "bg-[#c5f045] border-[#c5f045] shadow-sm"
-                  : "bg-[#c5f045]/10 border-[#c5f045]/40"
-              }`}
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${isFirst ? "bg-slate-900/10 text-slate-900" : "bg-[#c5f045]/20 text-[#8ba830]"}`}>
-                  {card.label === "Active subscriptions" && <Activity size={20} />}
-                  {card.label === "Total customers" && <Users size={20} />}
-                  {card.label === "Active plans" && <CheckCircle size={20} />}
-                </div>
-                <p className={`text-sm font-semibold ${isFirst ? "text-slate-900" : "text-slate-800"}`}>
-                  {card.label}
-                </p>
-              </div>
-              <p className={`text-4xl font-black tracking-tight ${isFirst ? "text-slate-900" : "text-slate-900"}`}>
-                {card.value}
-              </p>
+      {/* KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-4">
+        {/* MRR / ARR */}
+        <div className="relative overflow-hidden rounded-md border border-[#c5f045] bg-[#c5f045] p-6 shadow-sm">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900/10 text-slate-900">
+              <Activity size={20} />
             </div>
-          );
-        })}
+            <p className="text-sm font-semibold text-slate-900">MRR / ARR</p>
+          </div>
+          <p className="text-3xl font-black tracking-tight text-slate-900">
+            {formatCurrency(450000000)}
+          </p>
+          <p className="mt-1 text-xs font-medium text-slate-700">
+            ARR: {formatCurrency(5400000000)}
+          </p>
+        </div>
+
+        {/* Active Subscribers */}
+        <div className="rounded-md border border-slate-200 bg-white p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+              <Users size={20} />
+            </div>
+            <p className="text-sm font-semibold text-slate-600">Active Subscribers</p>
+          </div>
+          <p className="text-3xl font-black tracking-tight text-slate-900">
+            {summary?.active_subscriptions ?? 0}
+          </p>
+        </div>
+
+        {/* Churn Rate */}
+        <div className="rounded-md border border-slate-200 bg-white p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+              <ArrowUpRight size={20} className="text-rose-600" />
+            </div>
+            <p className="text-sm font-semibold text-slate-600">Churn Rate</p>
+          </div>
+          <p className="text-3xl font-black tracking-tight text-slate-900">
+            2.4%
+          </p>
+          <p className="mt-1 text-xs font-medium text-slate-500">
+            Last 30 days
+          </p>
+        </div>
+
+        {/* Revenue Recovered */}
+        <div className="rounded-md border border-slate-200 bg-white p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <ShieldCheck size={20} />
+            </div>
+            <p className="text-sm font-semibold text-slate-600">Revenue Recovered</p>
+          </div>
+          <p className="text-3xl font-black tracking-tight text-slate-900">
+            {formatCurrency(12500000)}
+          </p>
+          <p className="mt-1 text-xs font-medium text-emerald-600">
+            Via Dunning & Fallback
+          </p>
+        </div>
       </div>
 
-      {/* 4 Secondary KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.filter(c => !["Active subscriptions", "Total customers", "Active plans"].includes(c.label)).map((card) => (
-          <div
-            key={card.label}
-            className="rounded-md border border-slate-200 bg-white p-5"
-          >
-            <p className="text-sm font-medium text-slate-500">{card.label}</p>
-            <p className="mt-2 text-2xl font-semibold text-slate-900">
-              {card.value}
-            </p>
+      {/* Visual Charts */}
+      <div className="grid gap-6 lg:grid-cols-2 mb-4">
+        <section className="rounded-md border border-slate-200 bg-white p-6">
+          <h2 className="text-base font-semibold text-slate-900 mb-6">
+            MRR Growth
+          </h2>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={mrrData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748b' }} dy={10} />
+                <YAxis 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fontSize: 12, fill: '#64748b' }} 
+                  tickFormatter={(val) => `₦${(val / 1000000).toFixed(1)}M`}
+                />
+                <Tooltip 
+                  formatter={(value: number) => [formatCurrency(value * 100), 'MRR']} 
+                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="mrr" 
+                  stroke="#0b6e4f" 
+                  strokeWidth={3} 
+                  dot={{ r: 4, fill: '#0b6e4f', strokeWidth: 2, stroke: '#fff' }} 
+                  activeDot={{ r: 6 }} 
+                />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
-        ))}
+        </section>
+
+        <section className="rounded-md border border-slate-200 bg-white p-6">
+          <h2 className="text-base font-semibold text-slate-900 mb-6">
+            Subscription Distribution
+          </h2>
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={planDistributionData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={80}
+                  paddingAngle={5}
+                  dataKey="value"
+                >
+                  {planDistributionData.map((entry, index) => (
+                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip 
+                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                />
+                <Legend verticalAlign="bottom" height={36} iconType="circle" />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
