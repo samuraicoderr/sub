@@ -61,7 +61,10 @@ class Customer(OrganizationScopedModel, SoftDeleteModel, TimestampedModel):
     class Meta:
         ordering = ["-created_at"]
         constraints = [
-            models.UniqueConstraint(fields=["organization", "external_id"], name="uniq_customer_external_id_per_org"),
+            models.UniqueConstraint(
+                fields=["organization", "external_id"],
+                name="uniq_customer_external_id_per_org",
+            ),
         ]
         indexes = [
             models.Index(fields=["organization", "external_id"]),
@@ -87,12 +90,21 @@ class Plan(OrganizationScopedModel, SoftDeleteModel, TimestampedModel):
     interval_count = models.PositiveIntegerField(default=1)
     trial_period_days = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    settlement_bank = models.ForeignKey(
+        "subscription_engine.SettlementBank",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="plans",
+    )
     metadata = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["name"]
         constraints = [
-            models.UniqueConstraint(fields=["organization", "name"], name="uniq_plan_name_per_org"),
+            models.UniqueConstraint(
+                fields=["organization", "name"], name="uniq_plan_name_per_org"
+            ),
         ]
         indexes = [
             models.Index(fields=["organization", "is_active"]),
@@ -110,7 +122,9 @@ class PaymentMethod(OrganizationScopedModel, TimestampedModel):
         MANDATE = "mandate", "Mandate"
 
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="payment_methods")
+    customer = models.ForeignKey(
+        Customer, on_delete=models.CASCADE, related_name="payment_methods"
+    )
     type = models.CharField(max_length=16, choices=MethodType.choices)
     nomba_token = models.CharField(max_length=255)
     last4 = models.CharField(max_length=4, blank=True, default="")
@@ -145,16 +159,31 @@ class Subscription(OrganizationScopedModel, TimestampedModel):
         Status.TRIALING: {Status.ACTIVE, Status.CANCELED, Status.PAST_DUE},
         Status.INCOMPLETE: {Status.ACTIVE, Status.INCOMPLETE_EXPIRED, Status.CANCELED},
         Status.ACTIVE: {Status.PAST_DUE, Status.CANCELED},
-        Status.PAST_DUE: {Status.ACTIVE, Status.UNPAID, Status.CANCELED},
-        Status.UNPAID: {Status.ACTIVE, Status.CANCELED},
-        Status.CANCELED: set(),
-        Status.INCOMPLETE_EXPIRED: set(),
+        Status.PAST_DUE: {Status.ACTIVE, Status.UNPAID, Status.CANCELED, Status.INCOMPLETE},
+        Status.UNPAID: {Status.ACTIVE, Status.CANCELED, Status.INCOMPLETE},
+        Status.CANCELED: {Status.ACTIVE, Status.INCOMPLETE},
+        Status.INCOMPLETE_EXPIRED: {Status.INCOMPLETE, Status.CANCELED},
     }
 
-    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="subscriptions")
-    plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="subscriptions")
-    status = models.CharField(max_length=32, choices=Status.choices, default=Status.INCOMPLETE)
+    customer = models.ForeignKey(
+        Customer, on_delete=models.CASCADE, related_name="subscriptions"
+    )
+    plan = models.ForeignKey(
+        Plan,
+        on_delete=models.PROTECT,
+        related_name="subscriptions",
+        null=True,
+        blank=True,
+    )
+    status = models.CharField(
+        max_length=32, choices=Status.choices, default=Status.INCOMPLETE
+    )
+    amount = models.PositiveIntegerField(null=True, blank=True)
+    currency = models.CharField(max_length=3, default="NGN")
+    interval = models.CharField(
+        max_length=16, choices=Plan.Interval.choices, null=True, blank=True
+    )
+    interval_count = models.PositiveIntegerField(null=True, blank=True)
     current_period_start = models.DateTimeField()
     current_period_end = models.DateTimeField()
     trial_start = models.DateTimeField(null=True, blank=True)
@@ -168,6 +197,9 @@ class Subscription(OrganizationScopedModel, TimestampedModel):
         blank=True,
         related_name="subscriptions",
     )
+    checkout_url = models.URLField(blank=True, default="")
+    checkout_reference = models.CharField(max_length=255, blank=True, default="")
+    settlement_bank = models.JSONField(null=True, blank=True)
     idempotency_key = models.CharField(max_length=255, blank=True, default="")
     metadata = models.JSONField(default=dict, blank=True)
 
@@ -185,7 +217,9 @@ class Subscription(OrganizationScopedModel, TimestampedModel):
     def save(self, *args, **kwargs):
         if self.pk:
             try:
-                old_status = Subscription.objects.values_list("status", flat=True).get(pk=self.pk)
+                old_status = Subscription.objects.values_list("status", flat=True).get(
+                    pk=self.pk
+                )
             except Subscription.DoesNotExist:
                 old_status = None
             if old_status and old_status != self.status:
@@ -206,11 +240,17 @@ class Invoice(OrganizationScopedModel, TimestampedModel):
         UNCOLLECTIBLE = "uncollectible", "Uncollectible"
 
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    subscription = models.ForeignKey(Subscription, on_delete=models.CASCADE, related_name="invoices")
-    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="invoices")
+    subscription = models.ForeignKey(
+        Subscription, on_delete=models.CASCADE, related_name="invoices"
+    )
+    customer = models.ForeignKey(
+        Customer, on_delete=models.CASCADE, related_name="invoices"
+    )
     amount_due = models.PositiveIntegerField()
     amount_paid = models.PositiveIntegerField(default=0)
-    status = models.CharField(max_length=32, choices=Status.choices, default=Status.DRAFT)
+    status = models.CharField(
+        max_length=32, choices=Status.choices, default=Status.DRAFT
+    )
     due_date = models.DateTimeField()
     paid_at = models.DateTimeField(null=True, blank=True)
     period_start = models.DateTimeField()
@@ -241,10 +281,16 @@ class Payment(OrganizationScopedModel, TimestampedModel):
         FAILED = "failed", "Failed"
 
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="payments")
-    payment_method = models.ForeignKey(PaymentMethod, on_delete=models.PROTECT, related_name="payments")
+    invoice = models.ForeignKey(
+        Invoice, on_delete=models.CASCADE, related_name="payments"
+    )
+    payment_method = models.ForeignKey(
+        PaymentMethod, on_delete=models.PROTECT, related_name="payments"
+    )
     amount = models.PositiveIntegerField()
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING
+    )
     nomba_reference = models.CharField(max_length=255, blank=True, default="")
     failure_code = models.CharField(max_length=64, blank=True, default="")
     failure_message = models.TextField(blank=True, default="")
@@ -275,13 +321,25 @@ class DunningAttempt(OrganizationScopedModel, TimestampedModel):
         ABANDONED = "abandoned", "Abandoned"
 
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="dunning_attempts")
-    subscription = models.ForeignKey(Subscription, on_delete=models.CASCADE, related_name="dunning_attempts")
+    invoice = models.ForeignKey(
+        Invoice, on_delete=models.CASCADE, related_name="dunning_attempts"
+    )
+    subscription = models.ForeignKey(
+        Subscription, on_delete=models.CASCADE, related_name="dunning_attempts"
+    )
     attempt_number = models.PositiveIntegerField()
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING
+    )
     scheduled_at = models.DateTimeField()
     attempted_at = models.DateTimeField(null=True, blank=True)
-    payment = models.ForeignKey(Payment, null=True, blank=True, on_delete=models.SET_NULL, related_name="dunning_attempts")
+    payment = models.ForeignKey(
+        Payment,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="dunning_attempts",
+    )
     next_attempt_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -294,8 +352,12 @@ class DunningAttempt(OrganizationScopedModel, TimestampedModel):
 
 class Entitlement(OrganizationScopedModel, TimestampedModel):
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="entitlements")
-    subscription = models.ForeignKey(Subscription, on_delete=models.CASCADE, related_name="entitlements")
+    customer = models.ForeignKey(
+        Customer, on_delete=models.CASCADE, related_name="entitlements"
+    )
+    subscription = models.ForeignKey(
+        Subscription, on_delete=models.CASCADE, related_name="entitlements"
+    )
     feature_key = models.CharField(max_length=255)
     is_active = models.BooleanField(default=True)
     valid_until = models.DateTimeField(null=True, blank=True)
@@ -310,7 +372,13 @@ class Entitlement(OrganizationScopedModel, TimestampedModel):
 
 class AuditLog(OrganizationScopedModel, ImmutableModel, TimestampedModel):
     id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
-    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_logs")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="audit_logs",
+    )
     event_type = models.CharField(max_length=255)
     entity_type = models.CharField(max_length=255)
     entity_id = models.UUIDField()
@@ -352,7 +420,9 @@ class WebhookEvent(OrganizationScopedModel, TimestampedModel):
     event_type = models.CharField(max_length=255)
     payload = models.JSONField(default=dict, blank=True)
     endpoint_url = models.URLField()
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.PENDING
+    )
     attempt_count = models.PositiveIntegerField(default=0)
     last_attempted_at = models.DateTimeField(null=True, blank=True)
     next_retry_at = models.DateTimeField(null=True, blank=True)
@@ -366,6 +436,33 @@ class WebhookEvent(OrganizationScopedModel, TimestampedModel):
             models.Index(fields=["organization", "status"]),
             models.Index(fields=["organization", "event_type"]),
         ]
+
+
+class SettlementBank(OrganizationScopedModel, SoftDeleteModel, TimestampedModel):
+    id = models.UUIDField(primary_key=True, default=uuid7, editable=False)
+    name = models.CharField(max_length=255)
+    bank_code = models.CharField(max_length=16)
+    account_number = models.CharField(max_length=20)
+    account_name = models.CharField(max_length=255)
+    is_default = models.BooleanField(default=False)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-is_default", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "bank_code", "account_number"],
+                name="uniq_settlement_bank_per_org",
+                condition=models.Q(deleted_at__isnull=True),
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["organization", "deleted_at"]),
+            models.Index(fields=["organization", "is_default"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.account_number})"
 
 
 class Coupon(OrganizationScopedModel, TimestampedModel):
@@ -386,7 +483,9 @@ class Coupon(OrganizationScopedModel, TimestampedModel):
     class Meta:
         ordering = ["code"]
         constraints = [
-            models.UniqueConstraint(fields=["organization", "code"], name="uniq_coupon_code_per_org"),
+            models.UniqueConstraint(
+                fields=["organization", "code"], name="uniq_coupon_code_per_org"
+            ),
         ]
         indexes = [
             models.Index(fields=["organization", "code"]),

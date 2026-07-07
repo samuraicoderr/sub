@@ -16,6 +16,7 @@ from src.developer_dashboard.serializers import (
     OrganizationSecuritySerializer,
     PaymentSerializer,
     PlanSerializer,
+    SettlementBankSerializer,
     SubscriptionSerializer,
     WebhookEndpointSerializer,
     WebhookEventSerializer,
@@ -23,6 +24,7 @@ from src.developer_dashboard.serializers import (
 from src.lib.django.viewsets import ServiceBackedModelViewSet
 from src.organizations.models import Organization
 from src.organizations.permissions import IsOrganizationAdmin, IsOrganizationMember
+from src.developer_dashboard.permissions import CanManageSettlementBank
 from src.organizations.services import OrganizationService
 from src.payment_gateway.subscription_engine.models import (
     Coupon,
@@ -33,6 +35,7 @@ from src.payment_gateway.subscription_engine.models import (
     Payment,
     PaymentMethod,
     Plan,
+    SettlementBank,
     Subscription,
     WebhookEndpoint,
     WebhookEvent,
@@ -51,6 +54,7 @@ from src.payment_gateway.subscription_engine.services import (
     CustomerService,
     InvoiceService,
     PlanService,
+    SettlementBankService,
     SubscriptionService,
     WebhookDispatchService,
 )
@@ -80,6 +84,23 @@ class PlanDashboardViewSet(DashboardModelViewSet):
 
     def get_queryset(self):
         return plans_for_organization(self.request.organization)
+
+
+class SettlementBankDashboardViewSet(DashboardModelViewSet):
+    """Manage settlement bank accounts from the dashboard."""
+
+    serializer_class = SettlementBankSerializer
+    service_class = SettlementBankService
+
+    def get_queryset(self):
+        return SettlementBank.objects.filter(
+            organization=self.request.organization, deleted_at__isnull=True
+        )
+
+    def get_permissions(self):
+        if self.action in ("create", "destroy", "update", "partial_update"):
+            return [IsAuthenticated(), IsOrganizationMember(), CanManageSettlementBank()]
+        return [IsAuthenticated(), IsOrganizationMember()]
 
 
 class SubscriptionDashboardViewSet(DashboardModelViewSet):

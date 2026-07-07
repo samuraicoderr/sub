@@ -38,6 +38,7 @@ export type Plan = {
   interval_count: number;
   trial_period_days: number;
   is_active: boolean;
+  settlement_bank_id: string | null;
   metadata: Record<string, unknown>;
   deleted_at: string | null;
   created_at: string;
@@ -60,12 +61,30 @@ export type PaymentMethod = {
   updated_at: string;
 };
 
+export type SettlementBank = {
+  id: string;
+  object: "settlement_bank";
+  name: string;
+  bank_code: string;
+  account_number: string;
+  account_name: string;
+  is_default: boolean;
+  metadata: Record<string, unknown>;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Subscription = {
   id: string;
   object: "subscription";
   customer: string;
-  plan: string;
+  plan: string | null;
   status: SubscriptionStatus;
+  amount: number | null;
+  currency: string;
+  interval: PlanInterval | null;
+  interval_count: number | null;
   current_period_start: string;
   current_period_end: string;
   trial_start: string | null;
@@ -73,6 +92,12 @@ export type Subscription = {
   canceled_at: string | null;
   cancel_at_period_end: boolean;
   payment_method: string | null;
+  checkout_url: string;
+  checkout_reference: string;
+  settlement_bank:
+    | { settlement_bank_id: string }
+    | { bank_code: string; account_number: string; account_name: string }
+    | null;
   idempotency_key: string;
   metadata: Record<string, unknown>;
   created_at: string;

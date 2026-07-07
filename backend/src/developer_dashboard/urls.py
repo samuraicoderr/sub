@@ -11,6 +11,7 @@ from src.developer_dashboard.views import (
     OrganizationSecurityDashboardViewSet,
     PaymentDashboardViewSet,
     PlanDashboardViewSet,
+    SettlementBankDashboardViewSet,
     SubscriptionDashboardViewSet,
     WebhookEndpointDashboardViewSet,
     WebhookEventDashboardViewSet,
@@ -27,6 +28,11 @@ developer_dashboard_router.register(
 )
 developer_dashboard_router.register(
     r"dashboard/plans", PlanDashboardViewSet, basename="dashboard-plans"
+)
+developer_dashboard_router.register(
+    r"dashboard/settlement-banks",
+    SettlementBankDashboardViewSet,
+    basename="dashboard-settlement-banks",
 )
 developer_dashboard_router.register(
     r"dashboard/subscriptions",
