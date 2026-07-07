@@ -215,7 +215,7 @@ export function DashboardOverview() {
                   tickFormatter={(val) => `₦${(val / 1000000).toFixed(1)}M`}
                 />
                 <Tooltip 
-                  formatter={(value: number) => [formatCurrency(value * 100), 'MRR']} 
+                  formatter={(value: any) => [formatCurrency(Number(value) * 100), 'MRR']} 
                   contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
                 />
                 <Line 
