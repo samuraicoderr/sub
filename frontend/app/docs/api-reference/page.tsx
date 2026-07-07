@@ -10,8 +10,7 @@ export default async function ApiReferencePage(props: { searchParams?: Promise<{
  // Filter endpoints
  const filteredEndpoints = query 
  ? apiEndpoints.filter(ep => 
- (ep.title || '').toLowerCase().includes(query) || 
- (ep.description || '').toLowerCase().includes(query) || 
+ (ep.summary || '').toLowerCase().includes(query) || 
  (ep.path || '').toLowerCase().includes(query) ||
  (ep.tag || '').toLowerCase().includes(query)
  )
