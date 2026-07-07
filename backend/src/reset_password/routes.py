@@ -1,21 +1,29 @@
 from django.conf import settings
-from django.shortcuts import render
 from django.http import HttpResponseBadRequest
+from django.shortcuts import render
 from django.urls import reverse
+from django_rest_passwordreset.serializers import (
+    EmailSerializer,
+    PasswordTokenSerializer,
+    ResetTokenSerializer,
+)
 from django_rest_passwordreset.views import (
+    ResetPasswordConfirmViewSet,
     ResetPasswordRequestTokenViewSet,
     ResetPasswordValidateTokenViewSet,
-    ResetPasswordConfirmViewSet,
 )
 from drf_spectacular.utils import extend_schema
-from rest_framework.routers import SimpleRouter
 from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny
+from rest_framework.routers import SimpleRouter
 
-
+from src.lib.django.views_mixin import ViewSetHelperMixin
 
 
 @extend_schema(tags=["auth"])
-class MyResetPasswordRequestTokenViewSet(ResetPasswordRequestTokenViewSet):
+class MyResetPasswordRequestTokenViewSet(
+    ViewSetHelperMixin, ResetPasswordRequestTokenViewSet
+):
     """
     Handles POST /password/reset/
 
@@ -32,6 +40,14 @@ class MyResetPasswordRequestTokenViewSet(ResetPasswordRequestTokenViewSet):
             • Block inactive users
     """
 
+    serializers = {
+        "default": EmailSerializer,
+        "create": EmailSerializer,
+    }
+    permissions = {
+        "default": [AllowAny],
+    }
+
     def create(self, request, *args, **kwargs):
         # Example extension point:
         # email = request.data.get("email")
@@ -46,7 +62,9 @@ class MyResetPasswordRequestTokenViewSet(ResetPasswordRequestTokenViewSet):
 
 
 @extend_schema(tags=["auth"])
-class MyResetPasswordValidateTokenViewSet(ResetPasswordValidateTokenViewSet):
+class MyResetPasswordValidateTokenViewSet(
+    ViewSetHelperMixin, ResetPasswordValidateTokenViewSet
+):
     """
     Handles POST /password/reset/validate_token/
 
@@ -62,12 +80,20 @@ class MyResetPasswordValidateTokenViewSet(ResetPasswordValidateTokenViewSet):
             • Add logging
     """
 
+    serializers = {
+        "default": ResetTokenSerializer,
+        "create": ResetTokenSerializer,
+    }
+    permissions = {
+        "default": [AllowAny],
+    }
+
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
 
 @extend_schema(tags=["auth"])
-class MyResetPasswordConfirmViewSet(ResetPasswordConfirmViewSet):
+class MyResetPasswordConfirmViewSet(ViewSetHelperMixin, ResetPasswordConfirmViewSet):
     """
     Handles:
 
@@ -88,7 +114,17 @@ class MyResetPasswordConfirmViewSet(ResetPasswordConfirmViewSet):
         - Override `get()` for frontend rendering behavior
     """
 
-    template_name = "users/auth/password_reset_confirm.html" #sub/src/users/templates/users/auth/password_reset_confirm.html
+    serializers = {
+        "default": PasswordTokenSerializer,
+        "create": PasswordTokenSerializer,
+        "update": PasswordTokenSerializer,
+        "partial_update": PasswordTokenSerializer,
+    }
+    permissions = {
+        "default": [AllowAny],
+    }
+
+    template_name = "users/auth/password_reset_confirm.html"  # sub/src/users/templates/users/auth/password_reset_confirm.html
 
     def create(self, request, *args, **kwargs):
         """
@@ -133,19 +169,15 @@ class MyResetPasswordConfirmViewSet(ResetPasswordConfirmViewSet):
 password_reset_router = SimpleRouter()
 
 password_reset_router.register(
-    r'reset',
-    MyResetPasswordRequestTokenViewSet,
-    basename='reset-password-request'
+    r"reset", MyResetPasswordRequestTokenViewSet, basename="reset-password-request"
 )
 
 password_reset_router.register(
-    r'reset/validate_token',
+    r"reset/validate_token",
     MyResetPasswordValidateTokenViewSet,
-    basename='reset-password-validate'
+    basename="reset-password-validate",
 )
 
 password_reset_router.register(
-    r'reset/confirm',
-    MyResetPasswordConfirmViewSet,
-    basename='reset-password-confirm'
+    r"reset/confirm", MyResetPasswordConfirmViewSet, basename="reset-password-confirm"
 )

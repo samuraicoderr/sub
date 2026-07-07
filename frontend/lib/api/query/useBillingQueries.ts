@@ -9,6 +9,9 @@ import type {
   WebhookEndpoint,
   DashboardSummary,
   DunningAttempt,
+  SettlementBank,
+  BankCode,
+  BankAccountLookupResult,
 } from "@/lib/api/types/billing.types";
 
 /* ================================================================
@@ -23,6 +26,8 @@ const keys = {
   webhooks: (orgId: string) => ["webhooks", orgId] as const,
   summary: (orgId: string) => ["summary", orgId] as const,
   dunning: (orgId: string) => ["dunning", orgId] as const,
+  settlementBanks: (orgId: string) => ["settlement-banks", orgId] as const,
+  bankCodes: (orgId: string) => ["bank-codes", orgId] as const,
 };
 
 /* ================================================================
@@ -89,6 +94,33 @@ export function useDunningAttempts(organizationId: string | null | undefined) {
     queryKey: keys.dunning(organizationId || ""),
     queryFn: () => billingService.listDunningAttempts(organizationId!),
     enabled: !!organizationId,
+  });
+}
+
+export function useSettlementBanks(organizationId: string | null | undefined) {
+  return useQuery<SettlementBank[]>({
+    queryKey: keys.settlementBanks(organizationId || ""),
+    queryFn: () => billingService.listSettlementBanks(organizationId!),
+    enabled: !!organizationId,
+  });
+}
+
+export function useBankCodes(organizationId: string | null | undefined) {
+  return useQuery<BankCode[]>({
+    queryKey: keys.bankCodes(organizationId || ""),
+    queryFn: () => billingService.listBankCodes(organizationId!),
+    enabled: !!organizationId,
+    staleTime: 1000 * 60 * 60 * 24,
+  });
+}
+
+export function useBankAccountLookup() {
+  return useMutation<
+    BankAccountLookupResult,
+    Error,
+    { accountNumber: string; bankCode: string; organizationId: string }
+  >({
+    mutationFn: (payload) => billingService.lookupBankAccount(payload),
   });
 }
 
@@ -250,5 +282,52 @@ export function useDeleteWebhookEndpoint() {
       billingService.deleteWebhookEndpoint(args.organizationId, args.id),
     onSuccess: (_, vars) =>
       qc.invalidateQueries({ queryKey: keys.webhooks(vars.organizationId) }),
+  });
+}
+
+export function useCreateSettlementBank() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: {
+      organizationId: string;
+      payload: Partial<SettlementBank>;
+    }) =>
+      billingService.createSettlementBank(args.organizationId, args.payload),
+    onSuccess: (_, vars) =>
+      qc.invalidateQueries({
+        queryKey: keys.settlementBanks(vars.organizationId),
+      }),
+  });
+}
+
+export function useUpdateSettlementBank() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: {
+      organizationId: string;
+      id: string;
+      payload: Partial<SettlementBank>;
+    }) =>
+      billingService.updateSettlementBank(
+        args.organizationId,
+        args.id,
+        args.payload,
+      ),
+    onSuccess: (_, vars) =>
+      qc.invalidateQueries({
+        queryKey: keys.settlementBanks(vars.organizationId),
+      }),
+  });
+}
+
+export function useDeleteSettlementBank() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { organizationId: string; id: string }) =>
+      billingService.deleteSettlementBank(args.organizationId, args.id),
+    onSuccess: (_, vars) =>
+      qc.invalidateQueries({
+        queryKey: keys.settlementBanks(vars.organizationId),
+      }),
   });
 }

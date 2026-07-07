@@ -8,6 +8,10 @@ export type Organization = {
   is_active: boolean;
   allowed_ips: string[];
   webhook_secret: string;
+  settlement_settings: {
+    allow_settlement_bank_api_creation: boolean;
+    allow_non_admin_settlement_bank_creation: boolean;
+  };
   settings: Record<string, unknown>;
   retry_settings: Record<string, unknown>;
   member_count: number;
@@ -70,4 +74,5 @@ export type UpdateOrganizationPayload = Partial<{
   slug: string;
   is_active: boolean;
   settings: Record<string, unknown>;
+  settlement_settings: Organization["settlement_settings"];
 }>;

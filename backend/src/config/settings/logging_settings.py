@@ -1,12 +1,13 @@
-import logging
 import html
+import logging
 import traceback
+
 from django.conf import settings
 from django.utils.log import AdminEmailHandler
 from pygments import highlight
-from pygments.lexers import PythonTracebackLexer
 from pygments.formatters import HtmlFormatter
-from src.lib.clients import zeptomail
+from pygments.lexers import PythonTracebackLexer
+
 
 # the class has to be defined before the LOGGING dict. E get why.
 class CustomAdminEmailHandler(AdminEmailHandler):
@@ -58,6 +59,7 @@ class CustomAdminEmailHandler(AdminEmailHandler):
         except Exception:
             self.handleError(record)
 
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -100,7 +102,7 @@ LOGGING = {
         },
         "django": {
             "handlers": ["console"],
-            "propagate": False, # prevent double logging of django logs
+            "propagate": False,
         },
         "django.server": {
             "handlers": ["django.server"],
@@ -108,7 +110,7 @@ LOGGING = {
             "propagate": False,
         },
         "django.request": {
-            "handlers": ["mail_admins", "console"],
+            "handlers": ["console"],
             "level": "ERROR",
             "propagate": False,
         },
@@ -118,7 +120,7 @@ LOGGING = {
             "propagate": False,
         },
         "app": {
-            "handlers": ["console", "mail_admins"],
+            "handlers": ["console"],
             "level": "DEBUG",
             "propagate": False,
         },

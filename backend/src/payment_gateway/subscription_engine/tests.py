@@ -19,10 +19,12 @@ from src.payment_gateway.subscription_engine.models import (
     WebhookEndpoint,
     WebhookEvent,
 )
+from src.payment_gateway.subscription_engine.integrations.checkout import CheckoutIntegration
 from src.payment_gateway.subscription_engine.services import (
     CustomerService,
     PaymentMethodService,
     PlanService,
+    SettlementService,
     SubscriptionService,
 )
 from src.payment_gateway.subscription_engine.tasks import (
@@ -56,6 +58,29 @@ class SubscriptionEngineBaseTestCase(TestCase):
             email="customer@example.com",
             name="Test Customer",
         )
+
+        checkout_patcher = patch.object(
+            CheckoutIntegration,
+            "create_checkout_order",
+            return_value={
+                "code": "00",
+                "description": "Success",
+                "data": {
+                    "checkoutLink": "https://checkout.nomba.com/test",
+                    "orderReference": "test-order-ref",
+                },
+            },
+        )
+        checkout_patcher.start()
+        self.addCleanup(checkout_patcher.stop)
+
+        settlement_patcher = patch.object(
+            SettlementService,
+            "settle",
+            return_value={"code": "00", "description": "Success"},
+        )
+        settlement_patcher.start()
+        self.addCleanup(settlement_patcher.stop)
 
         self.plan = PlanService(organization=self.organization).create(
             name="Pro Monthly",

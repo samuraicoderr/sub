@@ -32,3 +32,5 @@ class ChargesIntegration:
     def get_order_details(self, order_reference: str):
         return self.client.get_order_details(order_reference)
 
+    def transfer_to_bank(self, payload: dict, *, sub_account_id: str | None = None):
+        return self.client.transfer_to_bank(payload, sub_account_id=sub_account_id)
