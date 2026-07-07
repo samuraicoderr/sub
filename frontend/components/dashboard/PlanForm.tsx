@@ -37,8 +37,8 @@ export function PlanForm({ plan }: PlanFormProps) {
   const [amount, setAmount] = useState(plan ? fromKobo(plan.amount) : "");
   const [currency, setCurrency] = useState(plan?.currency ?? "NGN");
   const [interval, setInterval] = useState<PlanInterval>(plan?.interval ?? "monthly");
-  const [intervalCount, setIntervalCount] = useState(plan?.interval_count ?? 1);
-  const [trialDays, setTrialDays] = useState(plan?.trial_period_days ?? 0);
+  const [intervalCount, setIntervalCount] = useState<number | "">(plan?.interval_count ?? 1);
+  const [trialDays, setTrialDays] = useState<number | "">(plan?.trial_period_days ?? 0);
   const [isActive, setIsActive] = useState(plan?.is_active ?? true);
   const [settlementBankId, setSettlementBankId] = useState(
     plan?.settlement_bank_id ?? "",
@@ -202,7 +202,7 @@ export function PlanForm({ plan }: PlanFormProps) {
               min="1"
               required
               value={intervalCount}
-              onChange={(e) => setIntervalCount(parseInt(e.target.value, 10) || 1)}
+              onChange={(e) => setIntervalCount(e.target.value === "" ? "" : parseInt(e.target.value, 10))}
               className="form-control mt-1"
             />
           </div>
