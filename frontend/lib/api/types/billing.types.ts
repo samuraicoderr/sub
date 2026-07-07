@@ -19,6 +19,7 @@ export type CouponDiscountType = "percentage" | "fixed";
 export type BankCode = {
   code: string;
   name: string;
+  logo?: string;
 };
 
 export type BankAccountLookupResult = {
