@@ -2,14 +2,12 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.http import JsonResponse
 from django.urls import include, path, re_path, reverse_lazy
-
 from django.views.generic.base import RedirectView
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularRedocView,
     SpectacularSwaggerView,
 )
-
 
 from .lib.django.superlazyroutertools import super_lazy_path
 
@@ -42,6 +40,7 @@ shared_routers = []
 
 if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
     from src.common.urls import common_router
+    from src.developer_dashboard.urls import developer_dashboard_router
     from src.files.urls import files_router
     from src.notifications.urls import notification_router
     from src.organizations.urls import organizations_router
@@ -52,18 +51,20 @@ if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
         oauth_router,
         users_router,
     )
-    from src.developer_dashboard.urls import developer_dashboard_router
-    shared_routers.extend([
-        [users_router, "user"],
-        [auth_router, "auth"],
-        [oauth_router, "oauth"],
-        # [files_router, "files"],
-        [notification_router, "notifications"],
-        [organizations_router, "organizations"],
-        # [common_router, "common"],
-        [password_reset_router, "password_reset", "password_reset"],
-        [developer_dashboard_router, "developer_dashboard"],
-    ])
+
+    shared_routers.extend(
+        [
+            [users_router, "user"],
+            [auth_router, "auth"],
+            [oauth_router, "oauth"],
+            # [files_router, "files"],
+            [notification_router, "notifications"],
+            [organizations_router, "organizations"],
+            # [common_router, "common"],
+            [password_reset_router, "password_reset", "password_reset"],
+            [developer_dashboard_router, "developer_dashboard"],
+        ]
+    )
 
     django_urls = [
         path("api-auth/", include("rest_framework.urls", namespace="rest_framework")),
@@ -73,16 +74,25 @@ if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
             name="token_refresh",
         ),
     ]
-    urlpatterns += django_urls 
-
-
+    urlpatterns += django_urls
 
 
 if SURFACE in ("DEVELOPER_API", "ALL"):
-    from src.developer_api.urls import developer_api_router
-    shared_routers.extend([
-        [developer_api_router, "developer_api"],
-    ])
+    from src.developer_api.urls import (
+        developer_api_router,
+    )
+    from src.developer_api.urls import (
+        urlpatterns as developer_api_urlpatterns,
+    )
+
+    shared_routers.extend(
+        [
+            [developer_api_router, "developer_api"],
+        ]
+    )
+    urlpatterns += [
+        path("api/v1/", include((developer_api_urlpatterns, "developer_api"))),
+    ]
 
 
 def health(request):
@@ -107,7 +117,10 @@ swagger_urls = [
 
 
 urlpatterns += [
-    path("api/nomba/", include("src.payment_gateway.nomba_webhooks.urls", namespace="nomba_webhooks")),
+    path(
+        "api/nomba/",
+        include("src.payment_gateway.nomba_webhooks.urls", namespace="nomba_webhooks"),
+    ),
     *super_lazy_path("api/v1/", shared_routers, use_tag_as_default_namespace=False),
 ]
 urlpatterns += swagger_urls

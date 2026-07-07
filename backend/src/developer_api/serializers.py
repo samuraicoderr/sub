@@ -3,6 +3,7 @@ from __future__ import annotations
 from rest_framework import serializers
 
 from src.lib.django.serializers import ObjectSerializer, OrganizationScopedSerializer
+from src.organizations.models import Organization, OrganizationAPIKey
 from src.payment_gateway.subscription_engine.models import (
     AuditLog,
     Coupon,
@@ -39,7 +40,10 @@ class CustomerSerializer(OrganizationScopedSerializer):
 
 class PlanSerializer(OrganizationScopedSerializer):
     settlement_bank_id = serializers.PrimaryKeyRelatedField(
-        queryset=SettlementBank.objects.all(), source="settlement_bank", required=False, allow_null=True
+        queryset=SettlementBank.objects.all(),
+        source="settlement_bank",
+        required=False,
+        allow_null=True,
     )
 
     class Meta:
@@ -99,7 +103,9 @@ class SubscriptionSerializer(OrganizationScopedSerializer):
     )
     amount = serializers.IntegerField(required=False, allow_null=True)
     currency = serializers.CharField(required=False, default="NGN")
-    interval = serializers.ChoiceField(choices=Plan.Interval.choices, required=False, allow_null=True)
+    interval = serializers.ChoiceField(
+        choices=Plan.Interval.choices, required=False, allow_null=True
+    )
     interval_count = serializers.IntegerField(required=False, allow_null=True)
     settlement_bank = serializers.JSONField(required=False, allow_null=True)
     payment_method = serializers.PrimaryKeyRelatedField(
@@ -393,3 +399,68 @@ class CouponSerializer(ObjectSerializer):
             "created_at",
             "updated_at",
         )
+
+
+class WhoAmIAPIKeySerializer(serializers.ModelSerializer):
+    prefix = serializers.CharField(source="key_prefix", read_only=True)
+
+    class Meta:
+        model = OrganizationAPIKey
+        fields = (
+            "id",
+            "name",
+            "environment",
+            "prefix",
+            "last4",
+            "is_active",
+            "created_at",
+        )
+        read_only_fields = fields
+
+
+class WhoAmIOrganizationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Organization
+        fields = (
+            "id",
+            "name",
+            "slug",
+            "is_active",
+        )
+        read_only_fields = fields
+
+
+class WhoAmISerializer(serializers.Serializer):
+    object = serializers.SerializerMethodField()
+    api_key = WhoAmIAPIKeySerializer(read_only=True)
+    organization = WhoAmIOrganizationSerializer(read_only=True)
+    capabilities = serializers.SerializerMethodField()
+
+    def get_object(self, obj):
+        return "whoami"
+
+    def get_capabilities(self, obj):
+        return {
+            "customers": ["list", "create", "retrieve", "update", "delete"],
+            "plans": ["list", "create", "retrieve", "update", "delete"],
+            "subscriptions": [
+                "list",
+                "create",
+                "retrieve",
+                "update",
+                "cancel",
+                "reactivate",
+                "change-plan",
+            ],
+            "invoices": ["list", "retrieve", "void", "pay"],
+            "payments": ["list", "retrieve"],
+            "dunning_attempts": ["list", "retrieve"],
+            "entitlements": ["list", "retrieve"],
+            "webhooks": {
+                "endpoints": ["list", "create", "retrieve", "delete"],
+                "events": ["list", "retrieve", "retry"],
+            },
+            "coupons": ["list", "create", "retrieve", "update", "delete", "redeem"],
+            "audit_logs": ["list", "retrieve"],
+            "settlement_banks": ["list", "create", "retrieve", "update", "delete"],
+        }
