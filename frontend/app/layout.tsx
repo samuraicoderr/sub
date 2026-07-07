@@ -11,6 +11,8 @@ export const metadata: Metadata = {
 
 import { ThemeProvider } from "next-themes";
 
+import NextTopLoader from 'nextjs-toploader';
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -19,6 +21,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="scrollbar-hide" suppressHydrationWarning>
       <body className={`scrollbar-hide ${fontVariables} antialiased`}>
+        <NextTopLoader color="#c5f045" showSpinner={false} height={3} />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <AuthProviderClient>
             <OrganizationProvider>{children}</OrganizationProvider>

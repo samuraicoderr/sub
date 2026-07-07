@@ -123,7 +123,7 @@ export default function Sidebar({
         <div className="flex items-center gap-3">
           <SmartAvatar useSignedInUser size={40} charsToUseFromName={2} />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-primary-bold">
+            <p className="truncate text-sm font-bold text-slate-900">
               {userName}
             </p>
             <p className="capitalize text-xs text-[#6b6b6b]">{roleLabel}</p>
@@ -136,7 +136,7 @@ export default function Sidebar({
           className="mt-4 flex min-h-10 w-full items-center justify-between gap-2 border border-[#e5e7eb] bg-white px-3 text-left text-xs text-[#6b6b6b] transition hover:bg-[#f9fafb]"
         >
           <span className="flex min-w-0 items-center gap-2">
-            <Building2 size={15} className="shrink-0 text-primary" />
+            <Building2 size={15} className="shrink-0 text-[#a3cc38]" />
             <span className="truncate">{organizationName}</span>
           </span>
           <ChevronDown
@@ -149,7 +149,7 @@ export default function Sidebar({
         </button>
 
         {workspaceMenuOpen && (
-          <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-20 border border-[#e5e7eb] bg-white p-2 shadow-sm">
+          <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-20 border border-[#e5e7eb] bg-white p-2">
             {memberships.map((membership) => {
               const selected = membership.organization === activeOrganizationId;
               return (
@@ -171,7 +171,7 @@ export default function Sidebar({
                   }}
                   className={cn(
                     "flex w-full items-center justify-between px-3 py-2 text-sm transition",
-                    selected ? "bg-primary text-white" : "hover:bg-[#f9fafb]",
+                    selected ? "bg-[#c5f045] text-slate-900 font-bold" : "hover:bg-[#f9fafb]",
                   )}
                 >
                   <span>
@@ -190,7 +190,7 @@ export default function Sidebar({
                 setWorkspaceMenuOpen(false);
                 setCreateOrgOpen(true);
               }}
-              className="mt-1 flex w-full items-center gap-2 border-t border-[#e5e7eb] px-3 py-2 text-sm font-medium text-primary transition hover:bg-[#f9fafb]"
+              className="mt-1 flex w-full items-center gap-2 border-t border-[#e5e7eb] px-3 py-2 text-sm font-semibold text-slate-900 transition hover:bg-[#c5f045]/10"
             >
               <Plus size={14} />
               Create organization
@@ -219,10 +219,10 @@ export default function Sidebar({
               href={item.href}
               onClick={() => setSidebarOpen(false)}
               className={cn(
-                "flex items-center gap-3 px-4 py-3 text-sm font-medium transition",
+                "flex items-center gap-3 px-4 py-3 rounded-full text-sm font-medium transition",
                 active
-                  ? "bg-primary text-white"
-                  : "text-[#6b6b6b] hover:bg-[#f9fafb] hover:text-primary-bold",
+                  ? "text-[#a3cc38] font-bold"
+                  : "text-[#6b6b6b] hover:bg-[#f9fafb] hover:text-slate-900",
               )}
             >
               <Icon size={18} />
@@ -237,7 +237,7 @@ export default function Sidebar({
         <Link
           href="/dashboard/customers/new"
           onClick={() => setSidebarOpen(false)}
-          className="mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white"
+          className="mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#c5f045] px-4 text-sm font-bold text-slate-900 hover:bg-[#b0d938] transition-colors"
         >
           <Users size={16} />
           Add customer
@@ -247,7 +247,7 @@ export default function Sidebar({
             await logout();
             router.push(FrontendRoutes.auth.login);
           }}
-          className="flex h-11 w-full items-center justify-center gap-2 border border-[#e5e7eb] bg-white px-4 text-sm font-semibold text-[#6b6b6b] hover:bg-[#f9fafb]"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#e5e7eb] bg-white px-4 text-sm font-semibold text-slate-600 hover:bg-[#f9fafb] transition-colors"
         >
           <LogOut size={16} />
           Sign out
@@ -257,7 +257,7 @@ export default function Sidebar({
       {/* Create Organization Modal */}
       {createOrgOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="w-full max-w-sm rounded-md border border-slate-200 bg-white p-5">
             <h3 className="text-lg font-semibold text-slate-900">
               Create organization
             </h3>
@@ -306,13 +306,13 @@ export default function Sidebar({
                   value={newOrgName}
                   onChange={(e) => setNewOrgName(e.target.value)}
                   placeholder="Acme Inc."
-                  className="mt-1 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#7e91a2] focus:outline-none focus:ring-1 focus:ring-[#7e91a2]"
+                  className="mt-1 h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#c5f045] focus:outline-none focus:ring-2 focus:ring-[#c5f045]/30 transition-all"
                   autoFocus
                 />
               </div>
 
               {createOrgError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                   {createOrgError}
                 </div>
               )}
@@ -325,14 +325,14 @@ export default function Sidebar({
                     setNewOrgName("");
                     setCreateOrgError(null);
                   }}
-                  className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                  className="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={createOrg.isPending || !newOrgName.trim()}
-                  className="flex-1 rounded-full bg-primary px-4 py-2.5 text-sm font-medium text-white transition hover:bg-primary-bold disabled:opacity-60"
+                  className="flex-1 rounded-full bg-[#c5f045] px-4 py-2 text-sm font-bold text-slate-900 transition hover:bg-[#b0d938] disabled:opacity-60"
                 >
                   {createOrg.isPending ? "Creating..." : "Create"}
                 </button>
