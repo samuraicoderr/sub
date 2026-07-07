@@ -102,10 +102,7 @@ LOGGING = {
         },
         "django": {
             "handlers": ["console"],
-            "propagate": False,  # prevent double logging of django logs
-        "django": {
-            "handlers": ["console"],
-            "propagate": False, # prevent double logging of django logs
+            "propagate": False,
         },
         "django.server": {
             "handlers": ["django.server"],
