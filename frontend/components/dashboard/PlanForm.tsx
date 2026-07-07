@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { billingService } from "@/lib/api/services/BillingService";
 import FrontendRoutes from "@/lib/api/FrontendRoutes";
+import { useSettlementBanks } from "@/lib/api/query";
 import type { Plan, PlanInterval } from "@/lib/api/types/billing.types";
 
 const INTERVALS: PlanInterval[] = ["weekly", "monthly", "annual", "custom"];
@@ -29,14 +30,21 @@ export function PlanForm({ plan }: PlanFormProps) {
   const router = useRouter();
   const { activeOrganizationId } = useOrganization();
   const isEditing = Boolean(plan);
+  const { data: settlementBanks = [] } =
+    useSettlementBanks(activeOrganizationId);
 
   const [name, setName] = useState(plan?.name ?? "");
   const [amount, setAmount] = useState(plan ? fromKobo(plan.amount) : "");
   const [currency, setCurrency] = useState(plan?.currency ?? "NGN");
-  const [interval, setInterval] = useState<PlanInterval>(plan?.interval ?? "monthly");
+  const [interval, setInterval] = useState<PlanInterval>(
+    plan?.interval ?? "monthly",
+  );
   const [intervalCount, setIntervalCount] = useState(plan?.interval_count ?? 1);
   const [trialDays, setTrialDays] = useState(plan?.trial_period_days ?? 0);
   const [isActive, setIsActive] = useState(plan?.is_active ?? true);
+  const [settlementBankId, setSettlementBankId] = useState(
+    plan?.settlement_bank_id ?? "",
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,7 +55,7 @@ export function PlanForm({ plan }: PlanFormProps) {
       return;
     }
 
-    const payload = {
+    const payload: Partial<Plan> = {
       name,
       amount: toKobo(amount),
       currency,
@@ -55,6 +63,7 @@ export function PlanForm({ plan }: PlanFormProps) {
       interval_count: intervalCount,
       trial_period_days: trialDays,
       is_active: isActive,
+      settlement_bank_id: settlementBankId || null,
     };
 
     setIsSubmitting(true);
@@ -105,7 +114,10 @@ export function PlanForm({ plan }: PlanFormProps) {
         className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
       >
         <div>
-          <label htmlFor="name" className="block text-sm font-medium text-slate-700">
+          <label
+            htmlFor="name"
+            className="block text-sm font-medium text-slate-700"
+          >
             Plan name
           </label>
           <input
@@ -121,7 +133,10 @@ export function PlanForm({ plan }: PlanFormProps) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="amount" className="block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="amount"
+              className="block text-sm font-medium text-slate-700"
+            >
               Amount ({currency})
             </label>
             <input
@@ -138,7 +153,10 @@ export function PlanForm({ plan }: PlanFormProps) {
           </div>
 
           <div>
-            <label htmlFor="currency" className="block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="currency"
+              className="block text-sm font-medium text-slate-700"
+            >
               Currency
             </label>
             <input
@@ -155,7 +173,10 @@ export function PlanForm({ plan }: PlanFormProps) {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="interval" className="block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="interval"
+              className="block text-sm font-medium text-slate-700"
+            >
               Billing interval
             </label>
             <select
@@ -173,7 +194,10 @@ export function PlanForm({ plan }: PlanFormProps) {
           </div>
 
           <div>
-            <label htmlFor="interval-count" className="block text-sm font-medium text-slate-700">
+            <label
+              htmlFor="interval-count"
+              className="block text-sm font-medium text-slate-700"
+            >
               Interval count
             </label>
             <input
@@ -182,14 +206,19 @@ export function PlanForm({ plan }: PlanFormProps) {
               min="1"
               required
               value={intervalCount}
-              onChange={(e) => setIntervalCount(parseInt(e.target.value, 10) || 1)}
+              onChange={(e) =>
+                setIntervalCount(parseInt(e.target.value, 10) || 1)
+              }
               className="form-control mt-1"
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="trial-days" className="block text-sm font-medium text-slate-700">
+          <label
+            htmlFor="trial-days"
+            className="block text-sm font-medium text-slate-700"
+          >
             Trial period (days)
           </label>
           <input
@@ -210,9 +239,34 @@ export function PlanForm({ plan }: PlanFormProps) {
             onChange={(e) => setIsActive(e.target.checked)}
             className="h-4 w-4 rounded border-slate-300"
           />
-          <label htmlFor="is-active" className="text-sm font-medium text-slate-700">
+          <label
+            htmlFor="is-active"
+            className="text-sm font-medium text-slate-700"
+          >
             Active
           </label>
+        </div>
+
+        <div>
+          <label
+            htmlFor="settlement-bank"
+            className="block text-sm font-medium text-slate-700"
+          >
+            Settlement bank (optional)
+          </label>
+          <select
+            id="settlement-bank"
+            value={settlementBankId}
+            onChange={(e) => setSettlementBankId(e.target.value)}
+            className="form-control mt-1"
+          >
+            <option value="">Use organization default</option>
+            {settlementBanks.map((bank) => (
+              <option key={bank.id} value={bank.id}>
+                {bank.name} — {bank.account_number} ({bank.bank_code})
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex items-center justify-end gap-3 pt-2">
@@ -227,7 +281,11 @@ export function PlanForm({ plan }: PlanFormProps) {
             disabled={isSubmitting}
             className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
           >
-            {isSubmitting ? "Saving..." : isEditing ? "Update plan" : "Create plan"}
+            {isSubmitting
+              ? "Saving..."
+              : isEditing
+                ? "Update plan"
+                : "Create plan"}
           </button>
         </div>
       </form>

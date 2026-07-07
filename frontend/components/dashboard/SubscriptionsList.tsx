@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { useSubscriptions } from "@/lib/api/query";
 import FrontendRoutes from "@/lib/api/FrontendRoutes";
+import { CreateSubscriptionModal } from "./CreateSubscriptionModal";
 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
@@ -40,6 +42,7 @@ export function SubscriptionsList() {
     isLoading,
     error,
   } = useSubscriptions(activeOrganizationId);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   if (isLoading) {
     return (
@@ -70,10 +73,21 @@ export function SubscriptionsList() {
             View and manage active and past subscriptions.
           </p>
         </div>
-        <button className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+        <button
+          type="button"
+          onClick={() => setIsCreateModalOpen(true)}
+          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+        >
           Create subscription
         </button>
       </div>
+
+      {isCreateModalOpen && activeOrganizationId && (
+        <CreateSubscriptionModal
+          organizationId={activeOrganizationId}
+          onClose={() => setIsCreateModalOpen(false)}
+        />
+      )}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-200">

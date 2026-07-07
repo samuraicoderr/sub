@@ -2,6 +2,8 @@ import { api } from "@/lib/api/ApiClient";
 import BackendRoutes from "@/lib/api/BackendRoutes";
 import type {
   AuditLog,
+  BankAccountLookupResult,
+  BankCode,
   Coupon,
   Customer,
   DashboardSummary,
@@ -9,6 +11,7 @@ import type {
   Invoice,
   Payment,
   Plan,
+  SettlementBank,
   Subscription,
   WebhookEndpoint,
   WebhookEvent,
@@ -263,6 +266,71 @@ class BillingService {
       `${BackendRoutes.dashboard.coupons}?organization=${organizationId}`,
     );
     return unwrapList(response.data);
+  }
+
+  // Settlement banks
+  async listSettlementBanks(organizationId: string): Promise<SettlementBank[]> {
+    const response = await api.get<ListResponse<SettlementBank>>(
+      `${BackendRoutes.dashboard.settlementBanks}?organization=${organizationId}`,
+    );
+    return unwrapList(response.data);
+  }
+
+  async createSettlementBank(
+    organizationId: string,
+    payload: Partial<SettlementBank>,
+  ): Promise<SettlementBank> {
+    const response = await api.post<SettlementBank>(
+      `${BackendRoutes.dashboard.settlementBanks}?organization=${organizationId}`,
+      payload,
+    );
+    return response.data;
+  }
+
+  async updateSettlementBank(
+    organizationId: string,
+    id: string,
+    payload: Partial<SettlementBank>,
+  ): Promise<SettlementBank> {
+    const response = await api.patch<SettlementBank>(
+      `${BackendRoutes.dashboard.settlementBank(id)}?organization=${organizationId}`,
+      payload,
+    );
+    return response.data;
+  }
+
+  async deleteSettlementBank(
+    organizationId: string,
+    id: string,
+  ): Promise<void> {
+    await api.delete(
+      `${BackendRoutes.dashboard.settlementBank(id)}?organization=${organizationId}`,
+    );
+  }
+
+  // Transfers
+  async listBankCodes(organizationId: string): Promise<BankCode[]> {
+    const response = await api.get<{ data?: { results?: BankCode[] } }>(
+      `${BackendRoutes.transfers.banks}?organization=${organizationId}`,
+    );
+    return response.data.data?.results ?? [];
+  }
+
+  async lookupBankAccount(payload: {
+    accountNumber: string;
+    bankCode: string;
+    organizationId: string;
+  }): Promise<BankAccountLookupResult> {
+    const response = await api.post<{ data?: BankAccountLookupResult }>(
+      `${BackendRoutes.transfers.bankLookup}?organization=${payload.organizationId}`,
+      payload,
+    );
+    return (
+      response.data.data ?? {
+        accountNumber: payload.accountNumber,
+        accountName: "",
+      }
+    );
   }
 }
 
