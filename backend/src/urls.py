@@ -73,8 +73,13 @@ if SURFACE in ("DEVELOPER_DASHBOARD", "ALL"):
             RefreshTokenView.as_view(),
             name="token_refresh",
         ),
+        path(
+            "api/nomba/",
+            include("src.payment_gateway.nomba_webhooks.urls", namespace="nomba_webhooks"),
+        ),
     ]
     urlpatterns += django_urls
+    
 
 
 if SURFACE in ("DEVELOPER_API", "ALL"):
@@ -117,10 +122,6 @@ swagger_urls = [
 
 
 urlpatterns += [
-    path(
-        "api/nomba/",
-        include("src.payment_gateway.nomba_webhooks.urls", namespace="nomba_webhooks"),
-    ),
     *super_lazy_path("api/v1/", shared_routers, use_tag_as_default_namespace=False),
 ]
 urlpatterns += swagger_urls
