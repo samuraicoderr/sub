@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { TableSkeleton } from "./TableSkeleton";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { useSubscriptions } from "@/lib/api/query";
 import FrontendRoutes from "@/lib/api/FrontendRoutes";
+import { CreateSubscriptionModal } from "./CreateSubscriptionModal";
 
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
@@ -41,6 +43,7 @@ export function SubscriptionsList() {
     isLoading,
     error,
   } = useSubscriptions(activeOrganizationId);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   if (isLoading) return <TableSkeleton />;
 
@@ -65,10 +68,21 @@ export function SubscriptionsList() {
             View and manage active and past subscriptions.
           </p>
         </div>
-        <button className="rounded-full bg-[#c5f045] px-4 py-2 text-sm font-medium text-slate-900 font-bold hover:bg-[#b0d938] transition-colors">
+        <button
+          type="button"
+          onClick={() => setIsCreateModalOpen(true)}
+          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+        >
           Create subscription
         </button>
       </div>
+
+      {isCreateModalOpen && activeOrganizationId && (
+        <CreateSubscriptionModal
+          organizationId={activeOrganizationId}
+          onClose={() => setIsCreateModalOpen(false)}
+        />
+      )}
 
       {/* Mobile Card View */}
       <div className="block md:hidden space-y-4">
@@ -110,7 +124,7 @@ export function SubscriptionsList() {
       </div>
 
       {/* Desktop Table View */}
-      <div className="hidden md:block overflow-hidden rounded-md border border-slate-200 bg-white">
+      <div className="hidden md:block overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

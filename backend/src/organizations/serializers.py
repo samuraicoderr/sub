@@ -26,6 +26,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
             "is_active",
             "allowed_ips",
             "webhook_secret",
+            "settlement_settings",
             "settings",
             "retry_settings",
             "member_count",
@@ -58,9 +59,6 @@ class OrganizationCreateSerializer(serializers.ModelSerializer):
             "slug",
             "allowed_ips",
             "settings",
-            "nomba_account_id",
-            "nomba_client_id",
-            "nomba_client_secret",
         )
         validators = []  # Remove model-level unique-together validation
 
@@ -76,10 +74,8 @@ class OrganizationUpdateSerializer(serializers.ModelSerializer):
             "slug",
             "is_active",
             "allowed_ips",
+            "settlement_settings",
             "settings",
-            "nomba_account_id",
-            "nomba_client_id",
-            "nomba_client_secret",
         )
 
     def validate_allowed_ips(self, value):

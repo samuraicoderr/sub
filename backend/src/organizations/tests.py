@@ -17,8 +17,7 @@ from src.organizations.services import (
     OrganizationService,
 )
 from src.organizations.views import OrganizationInvitationViewSet, OrganizationViewSet
-from src.users.models import User
-from src.users.models import OnboardingStatus
+from src.users.models import OnboardingStatus, User
 
 
 class OrganizationBaseTestCase(TestCase):
@@ -79,7 +78,9 @@ class OrganizationModelTests(OrganizationBaseTestCase):
 
 class OrganizationInvitationTests(OrganizationBaseTestCase):
     def test_invitation_accept_creates_membership(self):
-        invitation, token = OrganizationInvitationService(actor=self.owner).create_invitation(
+        invitation, token = OrganizationInvitationService(
+            actor=self.owner
+        ).create_invitation(
             organization=self.organization,
             invitee_email=self.member.email,
             role=OrganizationMembership.Role.DEVELOPER,
@@ -91,19 +92,25 @@ class OrganizationInvitationTests(OrganizationBaseTestCase):
         )
 
         self.assertEqual(accepted.status, accepted.Status.ACCEPTED)
-        membership = OrganizationMembership.objects.get(organization=self.organization, user=self.member)
+        membership = OrganizationMembership.objects.get(
+            organization=self.organization, user=self.member
+        )
         self.assertEqual(membership.role, OrganizationMembership.Role.DEVELOPER)
 
 
 class OrganizationPermissionTests(OrganizationBaseTestCase):
     def test_membership_permission_denies_non_members(self):
-        request = self.factory.get(f"/api/v1/organizations/?organization={self.organization.pk}")
+        request = self.factory.get(
+            f"/api/v1/organizations/?organization={self.organization.pk}"
+        )
         force_authenticate(request, user=self.stranger)
         permission = IsOrganizationMember()
         self.assertFalse(permission.has_permission(request, None))
 
     def test_admin_permission_detects_object_membership(self):
-        membership = OrganizationMembership.objects.get(organization=self.organization, user=self.owner)
+        membership = OrganizationMembership.objects.get(
+            organization=self.organization, user=self.owner
+        )
         request = self.factory.get("/api/v1/organization-memberships/")
         force_authenticate(request, user=self.owner)
         permission = IsOrganizationAdmin()
@@ -120,9 +127,6 @@ class OrganizationAPIViewTests(OrganizationBaseTestCase):
                 "slug": "beta-corp",
                 "allowed_ips": [],
                 "settings": {},
-                "nomba_account_id": None,
-                "nomba_client_id": "",
-                "nomba_client_secret": "",
             },
             format="json",
         )
@@ -141,7 +145,9 @@ class OrganizationAPIViewTests(OrganizationBaseTestCase):
         )
 
     def test_accept_invitation_viewset(self):
-        invitation, token = OrganizationInvitationService(actor=self.owner).create_invitation(
+        invitation, token = OrganizationInvitationService(
+            actor=self.owner
+        ).create_invitation(
             organization=self.organization,
             invitee_email=self.member.email,
             role=OrganizationMembership.Role.BILLING_MANAGER,

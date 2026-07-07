@@ -18,8 +18,10 @@ from __future__ import annotations
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 
+from src.lib.django.views_mixin import ViewSetHelperMixin
 
-class ServiceBackedModelViewSet(viewsets.ModelViewSet):
+
+class ServiceBackedModelViewSet(ViewSetHelperMixin, viewsets.ModelViewSet):
     """ModelViewSet that routes mutations through a domain service."""
 
     service_class = None

@@ -179,6 +179,7 @@ MY_APPS = [
     "src.notifications",  # SMS, email, and in-app alert triggers and templates
     "src.organizations",
     "src.payment_gateway.subscription_engine",
+    "src.payment_gateway.nomba_webhooks",
     "src.developer_api",
     "src.developer_dashboard",
 ]
