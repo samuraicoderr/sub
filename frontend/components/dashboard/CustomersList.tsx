@@ -38,7 +38,35 @@ export function CustomersList() {
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+      {/* Mobile Card View */}
+      <div className="block md:hidden space-y-4">
+        {customers.length === 0 ? (
+          <div className="rounded-md border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            No customers found.
+          </div>
+        ) : (
+          customers.map((customer) => (
+            <div key={customer.id} className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between mb-2">
+                <Link
+                  href={FrontendRoutes.dashboardRoutes.customerDetail(customer.id)}
+                  className="font-medium text-slate-900 hover:underline"
+                >
+                  {customer.name}
+                </Link>
+                <span className="text-xs text-slate-500">
+                  {new Date(customer.created_at).toLocaleDateString()}
+                </span>
+              </div>
+              <div className="text-sm text-slate-600 mb-1">{customer.email}</div>
+              <div className="text-sm text-slate-500">ID: {customer.external_id}</div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-hidden rounded-md border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

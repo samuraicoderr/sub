@@ -223,7 +223,7 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={isDisabled}
-      className="mt-4 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-medium text-white shadow-sm transition-all duration-300 hover:bg-[primary-bold] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+      className="mt-4 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#c5f045] text-[15px] font-bold text-slate-900 shadow-sm transition-all duration-300 hover:bg-[#b0d938] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
     >
       {loading ? (
         <>
@@ -258,7 +258,7 @@ export function GhostButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`flex h-[44px] w-full items-center justify-center gap-3 rounded-lg border border-gray-200 bg-white text-[14px] font-medium text-gray-700 transition-all duration-300 hover:bg-gray-50 hover:shadow-sm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`flex h-[44px] w-full items-center justify-center gap-3 rounded-full border border-gray-200 bg-white text-[14px] font-medium text-gray-700 transition-all duration-300 hover:bg-gray-50 hover:shadow-sm active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
       {icon}
       <span>{label}</span>
