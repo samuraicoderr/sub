@@ -1,5 +1,5 @@
-import { PlansList } from "@/components/dashboard/PlansList";
+import { PlansList } from"@/components/dashboard/PlansList";
 
 export default function PlansPage() {
-  return <PlansList />;
+ return <PlansList />;
 }

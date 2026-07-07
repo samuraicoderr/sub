@@ -1,5 +1,5 @@
-import { WebhooksManager } from "@/components/dashboard/WebhooksManager";
+import { WebhooksManager } from"@/components/dashboard/WebhooksManager";
 
 export default function WebhooksPage() {
-  return <WebhooksManager />;
+ return <WebhooksManager />;
 }

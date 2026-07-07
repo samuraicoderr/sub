@@ -24,7 +24,7 @@ export default function SidebarItem({
     <button
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-colors duration-200 group text-left",
+        "flex w-full items-center gap-3 px-3 py-2 rounded-md cursor-pointer transition-colors duration-200 group text-left",
         active
           ? "bg-gray-100 text-gray-900 font-medium"
           : "text-gray-500 hover:bg-gray-50 hover:text-gray-700",

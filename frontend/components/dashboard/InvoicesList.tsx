@@ -1,5 +1,6 @@
 "use client";
 
+import { TableSkeleton } from "./TableSkeleton";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { useInvoices } from "@/lib/api/query";
@@ -46,17 +47,11 @@ export function InvoicesList() {
     error,
   } = useInvoices(activeOrganizationId);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-        Loading invoices...
-      </div>
-    );
-  }
+  if (isLoading) return <TableSkeleton />;
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
         {error instanceof Error ? error.message : "Failed to load invoices"}
       </div>
     );
@@ -71,7 +66,7 @@ export function InvoicesList() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

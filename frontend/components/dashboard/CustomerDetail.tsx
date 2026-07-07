@@ -1,5 +1,6 @@
 "use client";
 
+import { DetailSkeleton } from "./DetailSkeleton";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Mail, User } from "lucide-react";
@@ -87,17 +88,11 @@ export function CustomerDetail({ customerId }: { customerId: string }) {
     [customer]
   );
 
-  if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-        Loading customer...
-      </div>
-    );
-  }
+  if (isLoading) return <DetailSkeleton />;
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
         {error}
       </div>
     );
@@ -105,7 +100,7 @@ export function CustomerDetail({ customerId }: { customerId: string }) {
 
   if (!customer) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+      <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
         Customer not found.
       </div>
     );
@@ -129,7 +124,7 @@ export function CustomerDetail({ customerId }: { customerId: string }) {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-md border border-slate-200 bg-white p-5">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
             Contact
           </h2>
@@ -145,7 +140,7 @@ export function CustomerDetail({ customerId }: { customerId: string }) {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-md border border-slate-200 bg-white p-5">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
             Metadata
           </h2>
@@ -164,7 +159,7 @@ export function CustomerDetail({ customerId }: { customerId: string }) {
         </div>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-md border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">Subscriptions</h2>
         </div>
@@ -196,7 +191,7 @@ export function CustomerDetail({ customerId }: { customerId: string }) {
         </ul>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <section className="rounded-md border border-slate-200 bg-white">
         <div className="border-b border-slate-100 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">Invoices</h2>
         </div>

@@ -32,12 +32,10 @@ export function ConfirmModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
+      <div className="w-full max-w-md rounded-full border border-slate-200 bg-white p-6">
         <div className="flex items-center gap-3">
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-              variant === "danger" ? "bg-red-100" : "bg-amber-100"
-            }`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ variant === "danger" ? "bg-red-100" : "bg-amber-100" }`}
           >
             <AlertTriangle
               size={20}
@@ -59,14 +57,14 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`rounded-lg px-4 py-2 text-sm font-medium shadow-sm transition-all active:scale-[0.98] ${confirmClasses}`}
+            className={`rounded-md px-4 py-2 text-sm font-medium transition-all active:scale-[0.98] ${confirmClasses}`}
           >
             {confirmLabel}
           </button>

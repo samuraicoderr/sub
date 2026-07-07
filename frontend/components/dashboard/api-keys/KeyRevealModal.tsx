@@ -32,7 +32,7 @@ export function KeyRevealModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-lg">
+      <div className="w-full max-w-md rounded-md border border-slate-200 bg-white p-6">
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
           <button
@@ -47,7 +47,7 @@ export function KeyRevealModal({
         <p className="mt-2 text-sm text-slate-500">
           This key will not be shown again. Store it securely.
         </p>
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+        <div className="mt-4 flex items-center gap-3 rounded-md border border-slate-200 bg-slate-50 p-3">
           <KeyRound size={18} className="shrink-0 text-slate-400" />
           <code className="flex-1 truncate text-sm font-mono text-slate-900">
             {rawKey}
@@ -56,7 +56,7 @@ export function KeyRevealModal({
         <button
           type="button"
           onClick={handleCopy}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#7e91a2] py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-[#6f8292] active:scale-[0.98]"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-[#7e91a2] py-2.5 text-sm font-medium text-white transition-all hover:bg-[#6f8292] active:scale-[0.98]"
         >
           <Copy size={16} />
           {copied ? "Copied!" : "Copy key"}

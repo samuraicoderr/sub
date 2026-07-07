@@ -17,6 +17,7 @@ import {
 import { useAuth, getOnboardingRoute } from "@/lib/api/auth/authContext";
 import { Routes } from "@/lib/api/FrontendRoutes";
 import { interpretServerError } from "@/lib/utils";
+import { AuthService } from "@/lib/api/services/AuthService";
 
 interface FormErrors {
   firstName?: string;
@@ -51,6 +52,9 @@ export default function RegisterPage() {
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [formMessage, setFormMessage] = useState<string | null>(null);
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isBusy = isSubmitting || isLoading;
+
   const strength = useMemo(() => passwordStrength(password), [password]);
 
   const validate = (): boolean => {
@@ -76,7 +80,8 @@ export default function RegisterPage() {
     if (!validate()) return;
 
     try {
-      const response = await register({
+      setIsSubmitting(true);
+      const response = await AuthService.register({
         email: email.trim(),
         password,
         first_name: firstName.trim(),
@@ -100,9 +105,12 @@ export default function RegisterPage() {
       const nextRoute = getOnboardingRoute(response.onboarding_status);
       router.replace(nextRoute);
     } catch (err) {
+      console.error("Register error:", err);
       const serverErrors = interpretServerError(err);
       const fallback = error?.message || "Unable to create account. Please try again.";
       setFormMessage(serverErrors[0] || fallback);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -131,7 +139,7 @@ export default function RegisterPage() {
             placeholder="Jane"
             autoComplete="given-name"
             error={formErrors.firstName}
-            disabled={isLoading}
+            disabled={isBusy}
           />
           <InputField
             label="Last name"
@@ -140,7 +148,7 @@ export default function RegisterPage() {
             placeholder="Doe"
             autoComplete="family-name"
             error={formErrors.lastName}
-            disabled={isLoading}
+            disabled={isBusy}
           />
         </div>
 
@@ -152,7 +160,7 @@ export default function RegisterPage() {
           placeholder="name@example.com"
           autoComplete="email"
           error={formErrors.email}
-          disabled={isLoading}
+          disabled={isBusy}
         />
 
         <InputField
@@ -163,7 +171,7 @@ export default function RegisterPage() {
           placeholder="Create a password"
           autoComplete="new-password"
           error={formErrors.password}
-          disabled={isLoading}
+          disabled={isBusy}
           rightElement={
             <PasswordToggle
               shown={showPassword}
@@ -194,7 +202,7 @@ export default function RegisterPage() {
           placeholder="Repeat your password"
           autoComplete="new-password"
           error={formErrors.confirmPassword}
-          disabled={isLoading}
+          disabled={isBusy}
           rightElement={
             <PasswordToggle
               shown={showConfirmPassword}
@@ -205,8 +213,8 @@ export default function RegisterPage() {
 
         <PrimaryButton
           label="Create account"
-          loading={isLoading}
-          disabled={isLoading}
+          loading={isBusy}
+          disabled={isBusy}
           type="submit"
         />
       </form>

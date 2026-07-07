@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TableSkeleton } from "./TableSkeleton";
 import Link from "next/link";
 import { useOrganization } from "@/lib/api/contexts/OrganizationContext";
 import { useSubscriptions } from "@/lib/api/query";
@@ -44,17 +45,11 @@ export function SubscriptionsList() {
   } = useSubscriptions(activeOrganizationId);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center text-sm text-slate-500">
-        Loading subscriptions...
-      </div>
-    );
-  }
+  if (isLoading) return <TableSkeleton />;
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+      <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
         {error instanceof Error
           ? error.message
           : "Failed to load subscriptions"}
