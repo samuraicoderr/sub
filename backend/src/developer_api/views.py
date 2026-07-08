@@ -68,6 +68,7 @@ from src.payment_gateway.subscription_engine.services import (
 class OrgScopedModelViewSet(ServiceBackedModelViewSet):
     """Public API surface: API-key auth, organization resolved from the key. Base class for all developer API endpoints."""
 
+    authentication_classes = []
     permissions = {"default": [IsAPIKeyAuthenticated]}
 
     def get_queryset(self):
@@ -412,6 +413,7 @@ class WhoAmIViewSet(ViewSetHelperMixin, viewsets.GenericViewSet):
     confirm which organization and environment the key belongs to.
     """
 
+    authentication_classes = []
     serializers = {"default": WhoAmISerializer}
     permissions = {"default": [IsAPIKeyAuthenticated]}
 
