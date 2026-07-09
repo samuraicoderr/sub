@@ -36,11 +36,9 @@ export function PlanForm({ plan }: PlanFormProps) {
   const [name, setName] = useState(plan?.name ?? "");
   const [amount, setAmount] = useState(plan ? fromKobo(plan.amount) : "");
   const [currency, setCurrency] = useState(plan?.currency ?? "NGN");
-  const [interval, setInterval] = useState<PlanInterval>(
-    plan?.interval ?? "monthly",
-  );
-  const [intervalCount, setIntervalCount] = useState(plan?.interval_count ?? 1);
-  const [trialDays, setTrialDays] = useState(plan?.trial_period_days ?? 0);
+  const [interval, setInterval] = useState<PlanInterval>(plan?.interval ?? "monthly");
+  const [intervalCount, setIntervalCount] = useState<number | "">(plan?.interval_count ?? 1);
+  const [trialDays, setTrialDays] = useState<number | "">(plan?.trial_period_days ?? 0);
   const [isActive, setIsActive] = useState(plan?.is_active ?? true);
   const [settlementBankId, setSettlementBankId] = useState(
     plan?.settlement_bank_id ?? "",
@@ -60,8 +58,8 @@ export function PlanForm({ plan }: PlanFormProps) {
       amount: toKobo(amount),
       currency,
       interval,
-      interval_count: intervalCount,
-      trial_period_days: trialDays,
+      interval_count: typeof intervalCount === "string" ? 1 : intervalCount,
+      trial_period_days: typeof trialDays === "string" ? 0 : trialDays,
       is_active: isActive,
       settlement_bank_id: settlementBankId || null,
     };
@@ -163,9 +161,10 @@ export function PlanForm({ plan }: PlanFormProps) {
               id="currency"
               type="text"
               required
+              disabled
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="form-control mt-1"
+              className="form-control mt-1 disabled:bg-slate-50 disabled:text-slate-500 disabled:cursor-not-allowed"
               placeholder="NGN"
             />
           </div>
@@ -194,10 +193,7 @@ export function PlanForm({ plan }: PlanFormProps) {
           </div>
 
           <div>
-            <label
-              htmlFor="interval-count"
-              className="block text-sm font-medium text-slate-700"
-            >
+            <label htmlFor="interval-count" className="block text-sm font-medium text-slate-700">
               Interval count
             </label>
             <input
@@ -206,9 +202,7 @@ export function PlanForm({ plan }: PlanFormProps) {
               min="1"
               required
               value={intervalCount}
-              onChange={(e) =>
-                setIntervalCount(parseInt(e.target.value, 10) || 1)
-              }
+              onChange={(e) => setIntervalCount(e.target.value === "" ? "" : parseInt(e.target.value, 10))}
               className="form-control mt-1"
             />
           </div>
@@ -226,7 +220,7 @@ export function PlanForm({ plan }: PlanFormProps) {
             type="number"
             min="0"
             value={trialDays}
-            onChange={(e) => setTrialDays(parseInt(e.target.value, 10) || 0)}
+            onChange={(e) => setTrialDays(e.target.value === "" ? "" : parseInt(e.target.value, 10))}
             className="form-control mt-1"
           />
         </div>
@@ -272,7 +266,7 @@ export function PlanForm({ plan }: PlanFormProps) {
         <div className="flex items-center justify-end gap-3 pt-2">
           <Link
             href={FrontendRoutes.dashboardRoutes.plans}
-            className="rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </Link>

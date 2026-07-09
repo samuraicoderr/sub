@@ -62,7 +62,35 @@ export function PaymentsList() {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+      {/* Mobile Card View */}
+      <div className="block md:hidden space-y-4">
+        {payments.length === 0 ? (
+          <div className="rounded-md border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            No payments found.
+          </div>
+        ) : (
+          payments.map((payment) => (
+            <div key={payment.id} className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-medium text-slate-900">
+                  {formatCurrency(payment.amount)}
+                </span>
+                <StatusBadge status={payment.status} />
+              </div>
+              <div className="text-sm text-slate-600 mb-1">
+                Ref: {payment.nomba_reference}
+              </div>
+              <div className="text-sm text-slate-500 flex justify-between">
+                <span>ID: {payment.id.slice(-8).toUpperCase()}</span>
+                <span>{formatDate(payment.paid_at)}</span>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-hidden rounded-md border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

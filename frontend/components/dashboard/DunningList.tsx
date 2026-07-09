@@ -66,7 +66,62 @@ export function DunningList() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+      {/* Mobile Card View */}
+      <div className="block md:hidden space-y-4">
+        {attempts.length === 0 ? (
+          <div className="rounded-md border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            No dunning attempts found.
+          </div>
+        ) : (
+          attempts.map((attempt) => (
+            <div key={attempt.id} className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between mb-3">
+                <span className="font-medium text-slate-900 text-sm">
+                  Attempt #{attempt.attempt_number}
+                </span>
+                <StatusBadge status={attempt.status} />
+              </div>
+              <div className="grid gap-2 text-sm text-slate-600 mb-3">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Sub:</span>
+                  <Link
+                    href={FrontendRoutes.dashboardRoutes.subscriptionDetail(attempt.subscription)}
+                    className="hover:underline text-slate-900"
+                  >
+                    {attempt.subscription.slice(0, 8)}…
+                  </Link>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Inv:</span>
+                  <Link
+                    href={FrontendRoutes.dashboardRoutes.invoiceDetail(attempt.invoice)}
+                    className="hover:underline text-slate-900"
+                  >
+                    {attempt.invoice.slice(0, 8)}…
+                  </Link>
+                </div>
+              </div>
+              <div className="grid gap-1 text-xs text-slate-500 pt-3 border-t border-slate-100">
+                <div className="flex justify-between">
+                  <span>Scheduled:</span>
+                  <span>{formatDate(attempt.scheduled_at)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Attempted:</span>
+                  <span>{formatDate(attempt.attempted_at)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Next Retry:</span>
+                  <span>{formatDate(attempt.next_attempt_at)}</span>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-hidden rounded-md border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

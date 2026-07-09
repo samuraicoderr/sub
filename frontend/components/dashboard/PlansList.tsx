@@ -49,7 +49,47 @@ export function PlansList() {
         </Link>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+      {/* Mobile Card View */}
+      <div className="block md:hidden space-y-4">
+        {plans.length === 0 ? (
+          <div className="rounded-md border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            No plans found.
+          </div>
+        ) : (
+          plans.map((plan) => (
+            <div key={plan.id} className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="flex items-center justify-between mb-3">
+                <Link
+                  href={FrontendRoutes.dashboardRoutes.planDetail(plan.id)}
+                  className="font-medium text-slate-900 hover:underline"
+                >
+                  {plan.name}
+                </Link>
+                <span
+                  className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${ plan.is_active ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600" }`}
+                >
+                  {plan.is_active ? "Active" : "Inactive"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-sm text-slate-600 mb-3">
+                <span>{formatCurrency(plan.amount, plan.currency)} / {formatInterval(plan.interval, plan.interval_count)}</span>
+                <span className="text-slate-500 text-xs">Trial: {plan.trial_period_days > 0 ? `${plan.trial_period_days} days` : "None"}</span>
+              </div>
+              <div className="flex justify-end border-t border-slate-100 pt-3">
+                <Link
+                  href={`${FrontendRoutes.dashboardRoutes.plans}/${plan.id}/edit`}
+                  className="font-medium text-slate-700 hover:text-slate-900 text-sm"
+                >
+                  Edit Plan
+                </Link>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-hidden rounded-md border border-slate-200 bg-white">
         <table className="min-w-full divide-y divide-slate-200">
           <thead className="bg-slate-50">
             <tr>

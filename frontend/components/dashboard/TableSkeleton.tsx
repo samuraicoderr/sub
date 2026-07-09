@@ -10,7 +10,24 @@ export function TableSkeleton() {
         </div>
         <div className="h-10 w-32 bg-slate-200 rounded-full animate-pulse"></div>
       </div>
-      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+      {/* Mobile Skeleton */}
+      <div className="block md:hidden space-y-4">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="rounded-md border border-slate-200 bg-white p-4">
+            <div className="flex items-center justify-between mb-4">
+              <div className="h-4 w-32 bg-slate-200 rounded animate-pulse"></div>
+              <div className="h-4 w-24 bg-slate-200 rounded animate-pulse"></div>
+            </div>
+            <div className="space-y-2">
+              <div className="h-4 w-48 bg-slate-200 rounded animate-pulse"></div>
+              <div className="h-4 w-20 bg-slate-200 rounded animate-pulse"></div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Skeleton */}
+      <div className="hidden md:block overflow-hidden rounded-md border border-slate-200 bg-white">
         <div className="h-12 border-b border-slate-200 bg-slate-50 flex items-center px-6 gap-12">
           <div className="h-4 w-24 bg-slate-200 rounded animate-pulse"></div>
           <div className="h-4 w-32 bg-slate-200 rounded animate-pulse"></div>
